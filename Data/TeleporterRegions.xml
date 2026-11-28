@@ -786,8 +786,13 @@
 		<tiles from="(5504, 570, 46)" frommap="Trammel" to="(5574, 629, 37)" tomap="Trammel" />
 		<tiles from="(5504, 571, 46)" frommap="Trammel" to="(5574, 630, 37)" tomap="Trammel" />
 	</Teleporter>
+		<Teleporter>
+		<tiles from="(5503, 569, 51)" frommap="Trammel" to="(5574, 628, 37)" tomap="Trammel" />
+		<tiles from="(5503, 570, 51)" frommap="Trammel" to="(5574, 629, 37)" tomap="Trammel" />
+		<tiles from="(5503, 571, 51)" frommap="Trammel" to="(5574, 630, 37)" tomap="Trammel" />
+	</Teleporter>
 	<Teleporter>
-		<tiles from="(5572, 632, 17)" frommap="Trammel" to="(5521, 672, 27)" tomap="Trammel" />
+		<tiles from="(5572 , 632, 17)" frommap="Trammel" to="(5521, 672, 27)" tomap="Trammel" />
 		<tiles from="(5572, 633, 17)" frommap="Trammel" to="(5521, 673, 27)" tomap="Trammel" />
 		<tiles from="(5572, 634, 17)" frommap="Trammel" to="(5521, 674, 27)" tomap="Trammel" />
 	</Teleporter>
