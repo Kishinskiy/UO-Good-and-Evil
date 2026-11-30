@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using Server;
@@ -19,8 +20,8 @@ namespace Server.Engines.Quests
     {
         private static readonly string ConfigPath = Path.Combine(Core.BaseDirectory, "Config", "Rank.cfg");
 
-        // На сколько рангов монстр может быть слабее игрока (если слабее больше чем на 3 — 0 очков)
         public static int MaxWeakRankDiff { get; private set; } = 5;
+        public static double FeluccaPointsMultiplier { get; private set; } = 1.5;
 
         public static List<MonsterRankEntry> MonsterRanks { get; private set; } = new List<MonsterRankEntry>();
         public static Dictionary<int, int> PlayerRankRequirements { get; private set; } = new Dictionary<int, int>();
@@ -31,6 +32,12 @@ namespace Server.Engines.Quests
             {
                 LoadConfig();
                 e.Mobile.SendMessage(0x35, "Конфигурация Config/Rank.cfg успешно перезагружена.");
+            });
+
+            CommandSystem.Register("TestMonsterRanks", AccessLevel.Administrator, e =>
+            {
+                RunBalanceDiagnostics();
+                e.Mobile.SendMessage(0x59, "Диагностика рангов монстров выведена в консоль сервера.");
             });
 
             LoadConfig();
@@ -68,6 +75,12 @@ namespace Server.Engines.Quests
                 if (values.TryGetValue("MaxWeakRankDiff", out string weakDiffStr) && int.TryParse(weakDiffStr, out int weakDiff))
                     MaxWeakRankDiff = weakDiff;
 
+                if (values.TryGetValue("FeluccaPointsMultiplier", out string felMultStr) &&
+                    double.TryParse(felMultStr, NumberStyles.Any, CultureInfo.InvariantCulture, out double felMult))
+                {
+                    FeluccaPointsMultiplier = felMult;
+                }
+
                 for (int level = 1; level <= 10; level++)
                 {
                     var entry = MonsterRanks.FirstOrDefault(r => r.Level == level);
@@ -103,20 +116,20 @@ namespace Server.Engines.Quests
         private static void LoadDefaults()
         {
             MaxWeakRankDiff = 5;
-            
+            FeluccaPointsMultiplier = 1.5;
 
             MonsterRanks = new List<MonsterRankEntry>
             {
-                new MonsterRankEntry { Level = 1, MinThreat = 48000, Points = 650 },
-                new MonsterRankEntry { Level = 2, MinThreat = 35000, Points = 400 },
-                new MonsterRankEntry { Level = 3, MinThreat = 26000, Points = 250 },
-                new MonsterRankEntry { Level = 4, MinThreat = 19000, Points = 160 },
-                new MonsterRankEntry { Level = 5, MinThreat = 13500, Points = 100 },
-                new MonsterRankEntry { Level = 6, MinThreat = 9500,  Points = 65 },
-                new MonsterRankEntry { Level = 7, MinThreat = 6500,  Points = 40 },
-                new MonsterRankEntry { Level = 8, MinThreat = 4200,  Points = 25 },
-                new MonsterRankEntry { Level = 9, MinThreat = 2400,  Points = 15 },
-                new MonsterRankEntry { Level = 10, MinThreat = 800,  Points = 10 }
+                new MonsterRankEntry { Level = 1,  MinThreat = 65000, Points = 650 },
+                new MonsterRankEntry { Level = 2,  MinThreat = 42000, Points = 400 },
+                new MonsterRankEntry { Level = 3,  MinThreat = 28000, Points = 250 },
+                new MonsterRankEntry { Level = 4,  MinThreat = 19000, Points = 160 },
+                new MonsterRankEntry { Level = 5,  MinThreat = 13000, Points = 100 },
+                new MonsterRankEntry { Level = 6,  MinThreat = 8500,  Points = 65 },
+                new MonsterRankEntry { Level = 7,  MinThreat = 5500,  Points = 40 },
+                new MonsterRankEntry { Level = 8,  MinThreat = 3200,  Points = 25 },
+                new MonsterRankEntry { Level = 9,  MinThreat = 1500,  Points = 15 },
+                new MonsterRankEntry { Level = 10, MinThreat = 400,   Points = 10 }
             };
 
             PlayerRankRequirements = new Dictionary<int, int>
@@ -126,28 +139,57 @@ namespace Server.Engines.Quests
             };
         }
 
+        public static int CalculateThreatScore(BaseCreature bc)
+        {
+	        if (bc == null || bc.Summoned || bc.Controlled)
+		        return 0;
+
+	        if (bc.Fame == 0 && bc.Karma >= 0 && bc.DamageMax <= 3)
+		        return 0;
+
+	        // 1. Здоровье (главный показатель живучести: x5)
+	        int hpScore = bc.HitsMax * 5;
+
+	        // 2. Слава и небольшой бонус за отрицательную карму
+	        int fameScore = bc.Fame;
+	        int karmaBonus = bc.Karma < 0 ? Math.Abs(bc.Karma) / 10 : 0;
+
+	        // 3. Средний базовый урон (x80)
+	        int avgDamage = (bc.DamageMin + bc.DamageMax) / 2;
+	        int damageScore = avgDamage * 80;
+
+	        // 4. Умеренный вклад резистов и основного боевого навыка
+	        int totalResists = Math.Max(0, bc.PhysicalResistance + bc.FireResistance + bc.ColdResistance + bc.PoisonResistance + bc.EnergyResistance);
+	        int resistScore = totalResists * 6;
+
+	        double mainCombatSkill = Math.Max(
+		        Math.Max(bc.Skills[SkillName.Wrestling].Value, bc.Skills[SkillName.Magery].Value),
+		        Math.Max(bc.Skills[SkillName.Necromancy].Value, bc.Skills[SkillName.Chivalry].Value)
+	        );
+	        int skillScore = (int)(mainCombatSkill * 15);
+
+	        int baseThreat = hpScore + fameScore + karmaBonus + damageScore + resistScore + skillScore;
+
+	        // 5. Умеренный процентный бонус за статус Босса (+15%) или Парагона (+20%)
+	        // Теперь слабый чемпион из Despise не прыгнет в 1-й ранг, а займет 3-й или 4-й
+	        if (bc is BaseChampion || bc is BasePeerless)
+	        {
+		        baseThreat = (int)(baseThreat * 1.15);
+	        }
+	        else if (bc.IsParagon)
+	        {
+		        baseThreat = (int)(baseThreat * 1.20);
+	        }
+
+	        return baseThreat;
+        }
+
+
         public static int GetMonsterRank(BaseCreature bc)
         {
-            if (bc == null || bc.Summoned || bc.Controlled)
+            int totalThreat = CalculateThreatScore(bc);
+            if (totalThreat <= 0)
                 return 0;
-
-            if (bc.Fame == 0 && bc.Karma >= 0 && bc.DamageMax <= 3)
-                return 0;
-
-            int negativeKarma = bc.Karma < 0 ? Math.Abs(bc.Karma) / 2 : 0;
-            int totalResists = bc.PhysicalResistance + bc.FireResistance + bc.ColdResistance + bc.PoisonResistance + bc.EnergyResistance;
-
-            double mainCombatSkill = Math.Max(
-                Math.Max(bc.Skills[SkillName.Wrestling].Value, bc.Skills[SkillName.Magery].Value),
-                Math.Max(bc.Skills[SkillName.Necromancy].Value, bc.Skills[SkillName.Chivalry].Value)
-            );
-
-            double supportSkill = Math.Max(bc.Skills[SkillName.Tactics].Value, bc.Skills[SkillName.EvalInt].Value);
-
-            int skillBonus = (int)((mainCombatSkill * 30) + (supportSkill * 15));
-            int resistBonus = Math.Max(0, totalResists) * 15;
-
-            int totalThreat = bc.Fame + negativeKarma + bc.HitsMax + (bc.DamageMax * 150) + resistBonus + skillBonus;
 
             foreach (var rank in MonsterRanks)
             {
@@ -172,19 +214,15 @@ namespace Server.Engines.Quests
             return 5000;
         }
 
-        // Прогрессивный расчет очков с учетом разницы рангов игрока и монстра
-        public static int CalculateEarnedPoints(int playerRank, int monsterRank)
+        // Перегрузка с учетом карты (для бонуса в Felucca)
+        public static int CalculateEarnedPoints(int playerRank, int monsterRank, bool isFelucca = false)
         {
             if (monsterRank <= 0)
                 return 0;
 
-            // Целевой ранг игрока (для 11 -> 10, для 5 -> 4, для 2 -> 1)
             int targetRank = Math.Max(1, playerRank - 1);
-
-            // Положительное значение = монстр сильнее игрока, отрицательное = слабее
             int rankDiff = targetRank - monsterRank;
 
-            // Если монстр слабее игрока на 6 и более рангов (rankDiff <= -6) — очков нет
             if (rankDiff < -MaxWeakRankDiff)
                 return 0;
 
@@ -193,24 +231,48 @@ namespace Server.Engines.Quests
 
             if (rankDiff > 0)
             {
-                // Монстр сильнее: +25% за каждый ранг превосходства (максимум x3.0)
                 multiplier = Math.Min(3.0, 1.0 + (rankDiff * 0.25));
             }
             else if (rankDiff < 0)
             {
-                // Монстр слабее на 1–5 рангов: плавный штраф
                 switch (rankDiff)
                 {
-                    case -1: multiplier = 0.75; break; // На 1 ранг слабее -> 75% очков
-                    case -2: multiplier = 0.55; break; // На 2 ранга слабее -> 55% очков
-                    case -3: multiplier = 0.35; break; // На 3 ранга слабее -> 35% очков
-                    case -4: multiplier = 0.20; break; // На 4 ранга слабее -> 20% очков
-                    case -5: multiplier = 0.10; break; // На 5 рангов слабее -> 10% очков
+                    case -1: multiplier = 0.75; break;
+                    case -2: multiplier = 0.55; break;
+                    case -3: multiplier = 0.35; break;
+                    case -4: multiplier = 0.20; break;
+                    case -5: multiplier = 0.10; break;
                     default: multiplier = 0.05; break;
                 }
             }
 
+            if (isFelucca && FeluccaPointsMultiplier > 1.0)
+            {
+                multiplier *= FeluccaPointsMultiplier;
+            }
+
             return Math.Max(1, (int)Math.Round(basePoints * multiplier));
+        }
+
+        private static void RunBalanceDiagnostics()
+        {
+            Type[] sampleTypes = new Type[]
+            {
+                typeof(Mongbat), typeof(Skeleton), typeof(Orc), typeof(Troll), typeof(Ettin),
+                typeof(EarthElemental), typeof(Lich), typeof(Daemon), typeof(OgreLord),
+                typeof(Dragon), typeof(LichLord), typeof(WhiteWyrm), typeof(Balron), typeof(AncientWyrm)
+            };
+            Console.WriteLine("=== ДИАГНОСТИКА РАНГОВ МОНСТРОВ ===");
+            foreach (Type t in sampleTypes)
+            {
+	            if (Activator.CreateInstance(t) is BaseCreature bc)
+	            {
+		            int score = CalculateThreatScore(bc);
+		            int rank = GetMonsterRank(bc);
+		            Console.WriteLine($"{t.Name,-18} | HP: {bc.HitsMax,-5} | Threat: {score,-7} | Ранг: {rank}");
+		            bc.Delete();
+	            }
+            }
         }
     }
 }
