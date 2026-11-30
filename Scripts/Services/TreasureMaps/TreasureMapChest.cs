@@ -454,6 +454,12 @@ namespace Server.Items
             {
                 cont.DropItem(new Server.Custom.VirtueQuests.AncientLoreTome());
             }
+            
+            double mapChance = level * Config.Get("PlayerCaps.TreasureChestScrollChancePerLevel", 0.015);
+            if (Utility.RandomDouble() < mapChance)
+            {
+	            cont.DropItem(SkillCapScroll.CreateRandomScroll());
+            }
         }
 
         private static Item GetRandomSpecial(int level, Map map)
