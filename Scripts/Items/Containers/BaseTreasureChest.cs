@@ -208,6 +208,11 @@ namespace Server.Items
             }
 
             DropItem(new Gold(MinGold, MaxGold));
+            
+            if (Utility.RandomDouble() < Config.Get("PlayerCaps.DungeonChestScrollChance", 0.02))
+            {
+	            DropItem(SkillCapScroll.CreateRandomScroll());
+            }
         }
 
         private void StartResetTimer()
