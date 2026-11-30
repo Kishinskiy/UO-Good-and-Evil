@@ -460,6 +460,13 @@ namespace Server.Items
             {
 	            cont.DropItem(SkillCapScroll.CreateRandomScroll());
             }
+            
+            double mapPsChance = level * Config.Get("PlayerCaps.TreasureChestPowerScrollChancePerLevel", 0.01);
+            if (Utility.RandomDouble() < mapPsChance)
+            {
+	            cont.DropItem(Server.CustomSkills.CustomPowerScroll.CreateRandomScroll());
+            }
+
         }
 
         private static Item GetRandomSpecial(int level, Map map)
