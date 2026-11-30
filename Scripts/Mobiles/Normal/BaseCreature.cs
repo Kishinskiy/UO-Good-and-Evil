@@ -23,6 +23,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Server.CustomSkills;
 #endregion
 
 namespace Server.Mobiles
@@ -1844,13 +1845,23 @@ namespace Server.Mobiles
 
         public virtual void AlterSpellDamageFrom(Mobile from, ref int damage)
         {
-            if (from != null && from.Player)
-            {
-                damage = (int)(damage * Server.Custom.Bestiary.BestiarySystem.GetDamageBonusMultiplier(from, this));
-            }
+	        if (from != null && from.Player)
+	        {
+		        damage = (int)(damage * Server.Custom.Bestiary.BestiarySystem.GetDamageBonusMultiplier(from, this));
 
-            if (m_TempDamageAbsorb > 0 && VialofArmorEssence.UnderInfluence(this))
-                damage -= damage / m_TempDamageAbsorb;
+		        if (IsParagon || this is BaseChampion || this is BasePeerless || Fame >= 15000)
+		        {
+			        int skill = CustomSkillManager.GetRawValue(from, CustomSkillName.BossSlaying);
+			        if (skill > 0)
+			        {
+				        double bonusPercent = (skill / 1000.0) * 0.25; // +25% при 100.0
+				        damage += (int)(damage * bonusPercent);
+			        }
+		        }
+	        }
+
+	        if (m_TempDamageAbsorb > 0 && VialofArmorEssence.UnderInfluence(this))
+		        damage -= damage / m_TempDamageAbsorb;
         }
 
         public virtual void AlterSpellDamageTo(Mobile to, ref int damage)
@@ -1858,30 +1869,43 @@ namespace Server.Mobiles
 
         public virtual void AlterMeleeDamageFrom(Mobile from, ref int damage)
         {
-            #region Mondain's Legacy
-            if (from != null && from.Talisman is BaseTalisman)
-            {
-                BaseTalisman talisman = (BaseTalisman)from.Talisman;
+	        if (from != null && from.Player)
+	        {
+		        if (IsParagon || this is BaseChampion || this is BasePeerless || Fame >= 15000)
+		        {
+			        int skill = CustomSkillManager.GetRawValue(from, CustomSkillName.BossSlaying);
+			        if (skill > 0)
+			        {
+				        double bonusPercent = (skill / 1000.0) * 0.25; // +25% при 100.0
+				        damage += (int)(damage * bonusPercent);
+			        }
+		        }
+	        }
 
-                if (from != null && from.Player)
-                {
-                    damage = (int)(damage * Server.Custom.Bestiary.BestiarySystem.GetDamageBonusMultiplier(from, this));
-                }
+	        #region Mondain's Legacy
+	        if (from != null && from.Talisman is BaseTalisman)
+	        {
+		        BaseTalisman talisman = (BaseTalisman)from.Talisman;
 
-                if (talisman.Killer != null && talisman.Killer.Type != null)
-                {
-                    Type type = talisman.Killer.Type;
+		        if (from != null && from.Player)
+		        {
+			        damage = (int)(damage * Server.Custom.Bestiary.BestiarySystem.GetDamageBonusMultiplier(from, this));
+		        }
 
-                    if (type.IsAssignableFrom(GetType()))
-                    {
-                        damage = (int)(damage * (1 + (double)talisman.Killer.Amount / 100));
-                    }
-                }
-            }
-            #endregion
+		        if (talisman.Killer != null && talisman.Killer.Type != null)
+		        {
+			        Type type = talisman.Killer.Type;
 
-            if (m_TempDamageAbsorb > 0 && VialofArmorEssence.UnderInfluence(this))
-                damage -= damage / m_TempDamageAbsorb;
+			        if (type.IsAssignableFrom(GetType()))
+			        {
+				        damage = (int)(damage * (1 + (double)talisman.Killer.Amount / 100));
+			        }
+		        }
+	        }
+	        #endregion
+
+	        if (m_TempDamageAbsorb > 0 && VialofArmorEssence.UnderInfluence(this))
+		        damage -= damage / m_TempDamageAbsorb;
         }
 
         public virtual void AlterMeleeDamageTo(Mobile to, ref int damage)
