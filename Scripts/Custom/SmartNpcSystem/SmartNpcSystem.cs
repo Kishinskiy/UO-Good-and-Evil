@@ -197,16 +197,18 @@ namespace Server.Custom.SmartNPCs
             // =========================================================================
             else if (text.Contains("работа") || text.Contains("квест") || text.Contains("quest") || text.Contains("задание"))
             {
-                if (npc is BaseEscort escortNpc)
-                {
-                    npc.Direction = npc.GetDirectionTo(player);
-                    escortNpc.OnDoubleClick(player);
-                    return true;
-                }
-                else
-                {
-                    reply = "Нынче у меня нет свободных поручений. Но ты всегда можешь помочь Торговому Министру с развозкой караванов!";
-                }
+	            if (npc is BaseEscort escortNpc)
+	            {
+		            npc.Direction = npc.GetDirectionTo(player);
+		            escortNpc.OnDoubleClick(player);
+		            return true;
+	            }
+	            else if (player is PlayerMobile pm)
+	            {
+		            npc.Direction = npc.GetDirectionTo(player);
+		            RandomNpcQuestSystem.OpenQuestDialog(npc, pm);
+		            return true;
+	            }
             }
             // =========================================================================
             // КОМАНДА «ПРОФЕССИЯ» 🧑‍я💎
