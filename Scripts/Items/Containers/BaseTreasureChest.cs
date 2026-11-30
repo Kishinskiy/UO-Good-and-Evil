@@ -213,6 +213,12 @@ namespace Server.Items
             {
 	            DropItem(SkillCapScroll.CreateRandomScroll());
             }
+            
+            if (Utility.RandomDouble() < Config.Get("PlayerCaps.DungeonChestPowerScrollChance", 0.015))
+            {
+	            DropItem(Server.CustomSkills.CustomPowerScroll.CreateRandomScroll());
+            }
+
         }
 
         private void StartResetTimer()

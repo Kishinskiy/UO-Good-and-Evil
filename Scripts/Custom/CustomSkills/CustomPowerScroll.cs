@@ -71,6 +71,26 @@ namespace Server.CustomSkills
             from.PlaySound(0x1FD);
             Delete();
         }
+        
+        public static CustomPowerScroll CreateRandomScroll()
+        {
+	        // Выбираем случайный навык из всех зарегистрированных в CustomSkillName
+	        Array values = Enum.GetValues(typeof(CustomSkillName));
+	        CustomSkillName randomSkill = (CustomSkillName)values.GetValue(Utility.Random(values.Length));
+
+	        // Определяем значение свитка (105.0 - 120.0) по редкости
+	        double roll = Utility.RandomDouble();
+	        int level = 1050; // 50% шанс -> 105.0
+
+	        if (roll < 0.05)        // 5% шанс -> 120.0
+		        level = 1200;
+	        else if (roll < 0.20)   // 15% шанс -> 115.0
+		        level = 1150;
+	        else if (roll < 0.50)   // 30% шанс -> 110.0
+		        level = 1100;
+
+	        return new CustomPowerScroll(randomSkill, level);
+        }
 
         public override void Serialize(GenericWriter writer)
         {
