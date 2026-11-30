@@ -34,7 +34,7 @@ using Server.Spells.Seventh;
 using Server.Spells.Sixth;
 using Server.Spells.SkillMasteries;
 using Server.Targeting;
-
+using Server.CustomSkills;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -2377,6 +2377,7 @@ namespace Server.Mobiles
                 }
 
                 list.Add(new TitlesMenuEntry(this));
+                list.Add(new CustomSkillsMenuEntry(this));
 
                 if (Alive)
                 {
@@ -6698,5 +6699,22 @@ namespace Server.Mobiles
 
             m_AutoStabled.Clear();
         }
+        
+        public class CustomSkillsMenuEntry : ContextMenuEntry
+        {
+	        private readonly Mobile m_From;
+
+	        public CustomSkillsMenuEntry(Mobile from) : base(6123, -1) // 6123 = "Skills" в клиенте UO
+	        {
+		        m_From = from;
+	        }
+
+	        public override void OnClick()
+	        {
+		        m_From.CloseGump(typeof(CustomSkillsGump));
+		        m_From.SendGump(new CustomSkillsGump(m_From));
+	        }
+        }
+
     }
 }
