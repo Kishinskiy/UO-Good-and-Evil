@@ -466,6 +466,12 @@ namespace Server.Items
             {
 	            cont.DropItem(Server.CustomSkills.CustomPowerScroll.CreateRandomScroll());
             }
+            
+            double runeChance = level * 0.15;
+            if (Utility.RandomDouble() < runeChance)
+            {
+	            cont.DropItem(Server.Custom.RandomMarkedRuneSystem.CreateRandomMarkedRune());
+            }
 
         }
 

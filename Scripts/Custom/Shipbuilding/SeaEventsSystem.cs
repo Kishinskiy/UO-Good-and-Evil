@@ -322,6 +322,11 @@ namespace Server.Custom.Shipbuilding
 			{
 				DropItem(new AbyssalConch());
 			}
+			// Шанс 40% (80% в Felucca) найти древнюю руну странника на дне моря
+			if (Utility.RandomDouble() < (0.40 * mult))
+			{
+				DropItem(RandomMarkedRuneSystem.CreateRandomMarkedRune());
+			}
 		}
 
 		public SunkenSeaChest(Serial serial) : base(serial)

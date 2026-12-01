@@ -709,6 +709,15 @@ namespace Server.Engines.Harvest
         public override void OnHarvestFinished(Mobile from, Item tool, HarvestDefinition def, HarvestVein vein, HarvestBank bank, HarvestResource resource, object harvested)
         {
             base.OnHarvestFinished(from, tool, def, vein, bank, resource, harvested);
+            
+            if (from != null && from.Skills[SkillName.Fishing].Value >= 60.0 && Utility.RandomDouble() < 0.015)
+            {
+	            Item rune = Server.Custom.RandomMarkedRuneSystem.CreateRandomMarkedRune();
+	            if (from.AddToBackpack(rune))
+		            from.SendMessage(0x59, "На ваш крючок зацепился водонепроницаемый футляр с древней руной!");
+	            else
+		            rune.MoveToWorld(from.Location, from.Map);
+            }
 
             from.RevealingAction();
         }
