@@ -159,19 +159,32 @@ namespace Server.Custom.Bestiary
 
         private static void TryDropBestiaryBook(Mobile killer, BaseCreature victim, Container corpse)
         {
-            // Базовый шанс 1% для обычных монстров, до 10% для сильных существ и боссов (зависит от Fame)
-            double dropChance = Math.Min(0.10, Math.Max(0.01, victim.Fame / 150000.0));
+	        double dropChance = Math.Min(0.10, Math.Max(0.01, victim.Fame / 150000.0));
 
-            if (victim.IsParagon)
-                dropChance += 0.03;
+	        if (victim.IsParagon)
+		        dropChance += 0.03;
 
-            if (Utility.RandomDouble() < dropChance)
-            {
-                corpse.DropItem(new BestiaryBook());
-                killer.SendMessage(0x59, "Среди трофеев поверженного существа вы обнаружили древнюю Энциклопедию чудовищ (Бестиарий)!");
-            }
+	        if (Utility.RandomDouble() < dropChance)
+	        {
+		        BestiaryBook book;
+
+		        // С шансом 40% книга посвящена именно побежденному виду монстра, иначе — случайному существу из мира
+		        if (Utility.RandomDouble() < 0.40)
+		        {
+			        string typeName = victim.GetType().Name;
+			        string displayName = !string.IsNullOrEmpty(victim.Name) ? victim.Name : typeName;
+			        double bonus = victim.Fame >= 15000 ? 15.0 : (victim.Fame >= 5000 ? 10.0 : 7.5);
+			        book = new BestiaryBook(typeName, displayName, bonus);
+		        }
+		        else
+		        {
+			        book = new BestiaryBook();
+		        }
+
+		        corpse.DropItem(book);
+		        killer.SendMessage(0x59, $"Среди трофеев поверженного существа вы обнаружили {book.Name}!");
+	        }
         }
-
     }
 
     // Окно бестиария игрока (команда [bestiary)
@@ -303,6 +316,15 @@ namespace Server.Custom.Bestiary
                 }
 
                 sample.Delete();
+                if (skill >= 25.0)
+                {
+	                AddButton(400, 385, 4005, 4007, 50, GumpButtonType.Reply, 0);
+	                AddLabel(435, 387, 0x35, "Переписать на свиток (+5.0%)");
+                }
+                else
+                {
+	                AddHtml(400, 382, 255, 35, "<BASEFONT COLOR=#777777>[Копирование на свиток доступно с 25.0%]</BASEFONT>", false, false);
+                }
             }
         }
 
@@ -341,7 +363,58 @@ namespace Server.Custom.Bestiary
                     _player.SendGump(new BestiaryGump(_player, _page, _entries[index].Key));
                 }
             }
+            else if (info.ButtonID == 50 && !string.IsNullOrEmpty(_selectedMonsterType))
+            {
+	            TryCraftResearchScroll(_player, _selectedMonsterType);
+	            _player.SendGump(new BestiaryGump(_player, _page, _selectedMonsterType));
+            }
         }
+        
+        private static void TryCraftResearchScroll(PlayerMobile pm, string monsterType)
+        {
+	        var knowledge = BestiarySystem.GetKnowledge(pm, monsterType, create: false);
+	        if (knowledge == null || knowledge.SkillValue < 25.0)
+	        {
+		        pm.SendMessage(0x22, "Недостаточно знаний об этом существе (требуется минимум 25.0%).");
+		        return;
+	        }
+
+	        if (pm.Skills[SkillName.Inscribe].Value < 50.0)
+	        {
+		        pm.SendMessage(0x22, "Для переписывания научных трактатов требуется навык Inscription не ниже 50.0.");
+		        return;
+	        }
+
+	        if (pm.Mana < 15)
+	        {
+		        pm.SendMessage(0x22, "Недостаточно маны для переписывания трактата (требуется 15 Mana).");
+		        return;
+	        }
+
+	        if (pm.Backpack == null || !pm.Backpack.ConsumeTotal(typeof(BlankScroll), 1))
+	        {
+		        pm.SendMessage(0x22, "В вашем рюкзаке должен быть хотя бы один чистый свиток (Blank Scroll).");
+		        return;
+	        }
+
+	        pm.Mana -= 15;
+
+	        // Шанс успеха от 50% (при 50.0 Inscription) до 100% (при 100.0 Inscription)
+	        double successChance = Math.Min(1.0, pm.Skills[SkillName.Inscribe].Value / 100.0);
+	        if (Utility.RandomDouble() <= successChance)
+	        {
+		        pm.PlaySound(0x249);
+		        var scroll = new BestiaryResearchScroll(monsterType, 5.0);
+		        pm.AddToBackpack(scroll);
+		        pm.SendMessage(0x44, $"Вы аккуратно переписали свои наблюдения и создали «{scroll.Name}»!");
+	        }
+	        else
+	        {
+		        pm.PlaySound(0x23D);
+		        pm.SendMessage(0x22, "Чернила смазались, и чистый свиток был испорчен.");
+	        }
+        }
+
     }
 
 }
