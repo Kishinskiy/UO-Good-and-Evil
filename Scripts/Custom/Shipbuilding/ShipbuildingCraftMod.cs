@@ -68,6 +68,55 @@ namespace Server.Custom.Shipbuilding
             cs.AddRes(idx3, typeof(CraftNails), "Железные гвозди", 40, "Недостаточно гвоздей для разметки стапеля.");
             cs.AddRes(idx3, typeof(BlankScroll), "Чистый свиток", 5, "Требуются чистые свитки для чертежа.");
             ForceNonExceptional(cs, idx3);
+            
+            // 4. Закладка орочьего галеона
+            int idx4 = cs.AddCraft(
+	            typeof(OrcishGalleonShipyardDeed),
+	            category,
+	            "Закладка верфи: Орочий галеон",
+	            100.0,
+	            120.0,
+	            typeof(Log),
+	            1044041,
+	            300,
+	            1044351
+            );
+            cs.AddRes(idx4, typeof(CraftNails), "Железные гвозди", 60, "Недостаточно гвоздей для разметки стапеля.");
+            cs.AddRes(idx4, typeof(BlankScroll), "Чистый свиток", 8, "Требуются чистые свитки для чертежа.");
+            ForceNonExceptional(cs, idx4);
+
+            // 5. Закладка гаргульского галеона
+            int idx5 = cs.AddCraft(
+	            typeof(GargishGalleonShipyardDeed),
+	            category,
+	            "Закладка верфи: Гаргульский галеон",
+	            105.0,
+	            120.0,
+	            typeof(Log),
+	            1044041,
+	            400,
+	            1044351
+            );
+            cs.AddRes(idx5, typeof(CraftNails), "Железные гвозди", 80, "Недостаточно гвоздей для разметки стапеля.");
+            cs.AddRes(idx5, typeof(BlankScroll), "Чистый свиток", 10, "Требуются чистые свитки для чертежа.");
+            ForceNonExceptional(cs, idx5);
+
+            // 6. Закладка галеона Токуно
+            int idx6 = cs.AddCraft(
+	            typeof(TokunoGalleonShipyardDeed),
+	            category,
+	            "Закладка верфи: Галеон Токуно",
+	            110.0,
+	            120.0,
+	            typeof(Log),
+	            1044041,
+	            500,
+	            1044351
+            );
+            cs.AddRes(idx6, typeof(CraftNails), "Железные гвозди", 100, "Недостаточно гвоздей для разметки стапеля.");
+            cs.AddRes(idx6, typeof(BlankScroll), "Чистый свиток", 15, "Требуются чистые свитки для чертежа.");
+            ForceNonExceptional(cs, idx6);
+
         }
 
         private static void ForceNonExceptional(CraftSystem cs, int index)
