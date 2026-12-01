@@ -583,4 +583,56 @@ namespace Server.Custom.Shipbuilding
         public override void Serialize(GenericWriter writer) { base.Serialize(writer); writer.Write(0); }
         public override void Deserialize(GenericReader reader) { base.Deserialize(reader); reader.ReadInt(); }
     }
+    
+        public class OrcishGalleonShipyardDeed : BaseShipyardDeed
+    {
+        public override string ShipTitle => "Орочий боевой галеон (Orcish Galleon)";
+        public override Type BoatDeedType => typeof(OrcishGalleonDeed);
+        public override double ReqCarpentry => 100.0;
+        public override int ReqBoards => 3500;
+        public override int ReqCloth => 1000;
+        public override int ReqIngots => 900;
+        public override int ReqNails => 300;
+
+        [Constructable]
+        public OrcishGalleonShipyardDeed() : base("Чертеж закладки: Орочий галеон") { Hue = 2418; }
+        public OrcishGalleonShipyardDeed(Serial serial) : base(serial) { }
+        public override void Serialize(GenericWriter writer) { base.Serialize(writer); writer.Write(0); }
+        public override void Deserialize(GenericReader reader) { base.Deserialize(reader); reader.ReadInt(); }
+    }
+
+    public class GargishGalleonShipyardDeed : BaseShipyardDeed
+    {
+        public override string ShipTitle => "Гаргульский галеон (Gargish Galleon)";
+        public override Type BoatDeedType => typeof(GargishGalleonDeed);
+        public override double ReqCarpentry => 110.0;
+        public override int ReqBoards => 4500;
+        public override int ReqCloth => 1200;
+        public override int ReqIngots => 1200;
+        public override int ReqNails => 400;
+
+        [Constructable]
+        public GargishGalleonShipyardDeed() : base("Чертеж закладки: Гаргульский галеон") { Hue = 2418; }
+        public GargishGalleonShipyardDeed(Serial serial) : base(serial) { }
+        public override void Serialize(GenericWriter writer) { base.Serialize(writer); writer.Write(0); }
+        public override void Deserialize(GenericReader reader) { base.Deserialize(reader); reader.ReadInt(); }
+    }
+
+    public class TokunoGalleonShipyardDeed : BaseShipyardDeed
+    {
+        public override string ShipTitle => "Имперский галеон Токуно (Tokuno Galleon)";
+        public override Type BoatDeedType => typeof(TokunoGalleonDeed);
+        public override double ReqCarpentry => 115.0;
+        public override int ReqBoards => 5500;
+        public override int ReqCloth => 1500;
+        public override int ReqIngots => 1500;
+        public override int ReqNails => 500;
+
+        [Constructable]
+        public TokunoGalleonShipyardDeed() : base("Чертеж закладки: Галеон Токуно") { Hue = 2418; }
+        public TokunoGalleonShipyardDeed(Serial serial) : base(serial) { }
+        public override void Serialize(GenericWriter writer) { base.Serialize(writer); writer.Write(0); }
+        public override void Deserialize(GenericReader reader) { base.Deserialize(reader); reader.ReadInt(); }
+    }
+
 }

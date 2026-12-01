@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Server;
+using Server.Custom.Shipbuilding;
 using Server.Engines.Quests;
 using Server.Mobiles;
 using Server.Items;
@@ -55,7 +56,6 @@ namespace Server.Custom.SmartNPCs
 			"Рад был помочь, путник! Заходи еще.", "Да хранят тебя боги! Доброго пути."
 		};
 
-		// Все мантры строго на английской латинице для нативной активации шрайнов
 		private static readonly Dictionary<City, Tuple<string, string>> VirtueMap =
 			new Dictionary<City, Tuple<string, string>>()
 			{
@@ -146,8 +146,8 @@ namespace Server.Custom.SmartNPCs
 			foreach (Mobile m in eable)
 			{
 				if (m != player && !m.Player && m.Alive &&
-				    (m is BaseVendor || m is BaseEscort ||
-				     (m is BaseCreature bc && !bc.IsMonster && bc.Body.IsHuman && !bc.Controlled)))
+				    (m is BaseVendor || m is BaseEscort || m is TradeMinister || (m is BaseCreature bc &&
+					    !bc.IsMonster && bc.Body.IsHuman && !bc.Controlled)))
 				{
 					nearbyNpcs.Add(m);
 				}
@@ -158,7 +158,6 @@ namespace Server.Custom.SmartNPCs
 			if (nearbyNpcs.Count == 0)
 				return;
 
-			// Приоритет отдаем тому NPC, чье имя игрок назвал в сообщении
 			Mobile namedNpc = nearbyNpcs.FirstOrDefault(n =>
 				!string.IsNullOrEmpty(n.Name) &&
 				e.Speech.IndexOf(n.Name, StringComparison.OrdinalIgnoreCase) >= 0);
@@ -209,10 +208,36 @@ namespace Server.Custom.SmartNPCs
 			{
 				reply = DynamicGoodbyes[Utility.Random(DynamicGoodbyes.Length)];
 			}
-			// 1. ИНТЕРАКТИВНАЯ ТОРГОВЛЯ
+			// 1. ИНТЕРАКТИВНАЯ ТОРГОВЛЯ И МОРСКОЙ ФРАХТ
+			else if (text.Contains("фрахт") || text.Contains("груз") || text.Contains("море") || text.Contains("cargo"))
+			{
+				if (npc is TradeMinister minister)
+				{
+					string portName = minister.City == City.NewMagincia ? "Magincia" : minister.City.ToString();
+					if (SeaTradeSystem.Ports.ContainsKey(portName))
+					{
+						npc.Direction = npc.GetDirectionTo(player);
+						player.CloseGump(typeof(SeaTradeGump));
+						player.SendGump(new SeaTradeGump(player, minister, portName));
+						return true;
+					}
+					else
+					{
+						reply = "В нашем городе нет морского порта для погрузки судов.";
+					}
+				}
+				else
+				{
+					reply = "Морскими перевозками и фрахтом судов ведает Торговый Министр в порту.";
+				}
+			}
 			else if (text.Contains("торговать") || text.Contains("торговля") || text.Contains("trade"))
 			{
-				reply = "Ты хочешь что-то 'купить', 'продать' или ты ищешь 'министр'а торговли?";
+				if (npc is TradeMinister)
+					reply =
+						"Я ведаю сухопутными караванами и морскими перевозками! Напиши мне слово 'фрахт' или 'груз', чтобы погрузить товары в трюм твоего корабля.";
+				else
+					reply = "Ты хочешь что-то 'купить', 'продать' или ты ищешь 'министр'а торговли?";
 			}
 			else if (text.Equals("купить") || text.Contains("хочу купить") || text.Contains("buy"))
 			{
@@ -232,7 +257,7 @@ namespace Server.Custom.SmartNPCs
 					return true;
 				}
 			}
-			// КОМАНДА «НАНЯТЬ»
+// КОМАНДА «НАНЯТЬ»
 			else if (text.Contains("нанять") || text.Contains("hire") || text.Contains("наемник"))
 			{
 				if (npc is MercenaryCaptain mercVendor)
@@ -267,7 +292,12 @@ namespace Server.Custom.SmartNPCs
 // КОМАНДА «ПРОФЕССИЯ»
 			else if (text.Contains("профессия") || text.Contains("кто ты") || text.Contains("проф"))
 			{
-				if (npc is BaseVendor vendorNpc)
+				if (npc is TradeMinister)
+				{
+					reply =
+						"Я — Торговый Министр этого города. Занимаюсь караванами и морским фрахтом. Напиши мне слово 'фрахт', если у причала стоит твой корабль!";
+				}
+				else if (npc is BaseVendor vendorNpc)
 				{
 					reply =
 						$"Я — местный {vendorNpc.Name}. Занимаюсь торговлей и обучаю путников мастерству. Напиши мне слово 'тренировать', чтобы увидеть мои уроки!";
@@ -285,7 +315,7 @@ namespace Server.Custom.SmartNPCs
 					npc.Direction = npc.GetDirectionTo(player);
 					if (text.Equals("тренировать") || text.Equals("train"))
 					{
-						List<string> teachableSkills = new List<string>();
+						List<String> teachableSkills = new List<String>();
 						foreach (SkillName skName in Enum.GetValues(typeof(SkillName)))
 						{
 							if (trainer.Skills[skName] != null && trainer.Skills[skName].Base > 0)

@@ -27,6 +27,20 @@ namespace Server.Custom.Shipbuilding
             EventSink.WorldLoad += OnWorldLoad;
         }
 
+        public static void Initialize()
+        {
+            Timer.DelayCall(TimeSpan.FromSeconds(2.0), () =>
+            {
+                foreach (var kvp in m_BoatData)
+                {
+                    if (World.FindItem(new Serial(kvp.Key)) is BaseBoat boat && !boat.Deleted)
+                    {
+                        ApplyBonusesToBoat(boat, kvp.Value, isInitialBuild: false);
+                    }
+                }
+            });
+        }
+
         public static void RegisterDeed(Item deed, CraftResource wood, CraftResource metal, int hue)
         {
             if (deed == null) return;
@@ -48,7 +62,7 @@ namespace Server.Custom.Shipbuilding
             {
                 m_BoatData[boat.Serial.Value] = data;
                 m_DeedData.Remove(deed.Serial.Value);
-                ApplyBonusesToBoat(boat, data);
+                ApplyBonusesToBoat(boat, data, isInitialBuild: true);
             }
         }
 
@@ -59,6 +73,7 @@ namespace Server.Custom.Shipbuilding
             if (m_BoatData.TryGetValue(boat.Serial.Value, out var data))
             {
                 m_DeedData[dockedBoat.Serial.Value] = data;
+                m_BoatData.Remove(boat.Serial.Value);
 
                 dockedBoat.Hue = data.Hue;
                 string wName = CraftResources.GetName(data.Wood);
@@ -75,7 +90,7 @@ namespace Server.Custom.Shipbuilding
             {
                 m_BoatData[boat.Serial.Value] = data;
                 m_DeedData.Remove(dockedBoat.Serial.Value);
-                ApplyBonusesToBoat(boat, data);
+                ApplyBonusesToBoat(boat, data, isInitialBuild: true);
             }
         }
 
@@ -86,10 +101,11 @@ namespace Server.Custom.Shipbuilding
             return null;
         }
 
-        public static void ApplyBonusesToBoat(BaseBoat boat, ShipMaterialData data)
+        public static void ApplyBonusesToBoat(BaseBoat boat, ShipMaterialData data, bool isInitialBuild = true)
         {
             if (boat == null || data == null) return;
 
+            // 1. Покраска элементов судна под выбранную породу дерева
             if (data.Hue > 0)
             {
                 boat.Hue = data.Hue;
@@ -100,42 +116,101 @@ namespace Server.Custom.Shipbuilding
                 else if (boat.TillerMan is Mobile tmMob) tmMob.Hue = data.Hue;
             }
 
-            if (boat.Hold != null)
+            // 2. Увеличение вместимости трюма (только при первом спуске на воду)
+            if (isInitialBuild && boat.Hold != null)
             {
                 double weightMult = 1.0 + GetWoodBonus(data.Wood) + GetMetalBonus(data.Metal);
                 boat.Hold.MaxWeight = (int)(boat.Hold.MaxWeight * weightMult);
             }
 
-            boat.Hits = boat.MaxHits;
+            // 3. Полное здоровье при постройке (броня от металла работает через ModifyIncomingDamage)
+            if (isInitialBuild)
+            {
+                boat.Hits = boat.MaxHits;
+            }
         }
 
+        // Оставлено старое имя GetWoodBonus для совместимости с BaseBoat.cs
         public static double GetWoodBonus(CraftResource wood)
         {
             switch (wood)
             {
-                case CraftResource.OakWood: return 0.10;
-                case CraftResource.AshWood: return 0.15;
-                case CraftResource.YewWood: return 0.25;
+                case CraftResource.OakWood:   return 0.10;
+                case CraftResource.AshWood:   return 0.15;
+                case CraftResource.YewWood:   return 0.25;
                 case CraftResource.Heartwood: return 0.35;
                 case CraftResource.Bloodwood: return 0.45;
                 case CraftResource.Frostwood: return 0.60;
-                default: return 0.0;
+                default:                      return 0.0;
             }
         }
 
+        // Бонус металла к трюму
         public static double GetMetalBonus(CraftResource metal)
         {
             switch (metal)
             {
                 case CraftResource.DullCopper: return 0.05;
                 case CraftResource.ShadowIron: return 0.10;
-                case CraftResource.Copper: return 0.15;
-                case CraftResource.Bronze: return 0.20;
-                case CraftResource.Gold: return 0.25;
-                case CraftResource.Agapite: return 0.28;
-                case CraftResource.Verite: return 0.32;
-                case CraftResource.Valorite: return 0.35;
-                default: return 0.0;
+                case CraftResource.Copper:     return 0.15;
+                case CraftResource.Bronze:     return 0.20;
+                case CraftResource.Gold:       return 0.25;
+                case CraftResource.Agapite:    return 0.28;
+                case CraftResource.Verite:     return 0.32;
+                case CraftResource.Valorite:   return 0.35;
+                default:                       return 0.0;
+            }
+        }
+
+        // Снижение входящего урона по корпусу корабля от металла обшивки (до 45% для Valorite)
+        public static double GetMetalArmorReduction(CraftResource metal)
+        {
+            switch (metal)
+            {
+                case CraftResource.DullCopper: return 0.08;
+                case CraftResource.ShadowIron: return 0.14;
+                case CraftResource.Copper:     return 0.20;
+                case CraftResource.Bronze:     return 0.25;
+                case CraftResource.Gold:       return 0.30;
+                case CraftResource.Agapite:    return 0.35;
+                case CraftResource.Verite:     return 0.40;
+                case CraftResource.Valorite:   return 0.45;
+                default:                       return 0.0;
+            }
+        }
+
+        // Снижение входящего урона в BaseBoat
+        public static int ModifyIncomingDamage(BaseBoat boat, int damage)
+        {
+            var data = GetBoatData(boat);
+            if (data == null || damage <= 0)
+                return damage;
+
+            double reduction = GetMetalArmorReduction(data.Metal);
+            if (reduction > 0)
+            {
+                damage = Math.Max(1, (int)(damage * (1.0 - reduction)));
+            }
+
+            return damage;
+        }
+
+        // Множитель скорости хода от породы дерева
+        public static double GetSpeedMultiplier(BaseBoat boat)
+        {
+            var data = GetBoatData(boat);
+            if (data == null)
+                return 1.0;
+
+            switch (data.Wood)
+            {
+                case CraftResource.OakWood:   return 0.95;
+                case CraftResource.AshWood:   return 0.90;
+                case CraftResource.YewWood:   return 0.85;
+                case CraftResource.Heartwood: return 0.80;
+                case CraftResource.Bloodwood: return 0.75;
+                case CraftResource.Frostwood: return 0.70;
+                default:                      return 1.0;
             }
         }
 
@@ -190,28 +265,27 @@ namespace Server.Custom.Shipbuilding
                     m_DeedData.Clear();
                     for (int i = 0; i < deedCount; i++)
                     {
-                        int s = reader.ReadInt32();
-                        CraftResource w = (CraftResource)reader.ReadInt32();
-                        CraftResource m = (CraftResource)reader.ReadInt32();
-                        int h = reader.ReadInt32();
-                        m_DeedData[s] = new ShipMaterialData { Wood = w, Metal = m, Hue = h };
+	                    int s = reader.ReadInt32();
+	                    CraftResource w = (CraftResource)reader.ReadInt32();
+	                    CraftResource m = (CraftResource)reader.ReadInt32();
+	                    int h = reader.ReadInt32();
+	                    m_DeedData[s] = new ShipMaterialData { Wood = w, Metal = m, Hue = h };
                     }
-
                     int boatCount = reader.ReadInt32();
                     m_BoatData.Clear();
                     for (int i = 0; i < boatCount; i++)
                     {
-                        int s = reader.ReadInt32();
-                        CraftResource w = (CraftResource)reader.ReadInt32();
-                        CraftResource m = (CraftResource)reader.ReadInt32();
-                        int h = reader.ReadInt32();
-                        m_BoatData[s] = new ShipMaterialData { Wood = w, Metal = m, Hue = h };
+	                    int s = reader.ReadInt32();
+	                    CraftResource w = (CraftResource)reader.ReadInt32();
+	                    CraftResource m = (CraftResource)reader.ReadInt32();
+	                    int h = reader.ReadInt32();
+	                    m_BoatData[s] = new ShipMaterialData { Wood = w, Metal = m, Hue = h };
                     }
                 }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[ShipMaterialRegistry] Load error: {ex.Message}");
+	            Console.WriteLine($"[ShipMaterialRegistry] Load error: {ex.Message}");
             }
         }
     }
