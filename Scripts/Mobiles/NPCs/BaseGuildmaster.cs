@@ -1,284 +1,217 @@
-using Server.ContextMenus;
-using Server.Items;
-using Server.Network;
 using System;
 using System.Collections.Generic;
-using Server.Engines.Quests;
+using Server.Items;
+using Server.Network;
+using Server.ContextMenus;
 
 namespace Server.Mobiles
 {
-	public abstract class BaseGuildmaster : BaseVendor
-	{
-		private readonly List<SBInfo> m_SBInfos = new List<SBInfo>();
-		public BaseGuildmaster(string title)
-			: base(title)
-		{
-			Title = string.Format("the {0} {1}", title, Female ? "guildmistress" : "guildmaster");
-		}
+    public abstract class BaseGuildmaster : BaseVendor
+    {
+        private readonly List<SBInfo> m_SBInfos = new List<SBInfo>();
+        public BaseGuildmaster(string title)
+            : base(title)
+        {
+            this.Title = String.Format("the {0} {1}", title, this.Female ? "guildmistress" : "guildmaster");
+        }
 
-		public BaseGuildmaster(Serial serial)
-			: base(serial)
-		{
-		}
+        public BaseGuildmaster(Serial serial)
+            : base(serial)
+        {
+        }
 
-		public override bool IsActiveVendor => false;
-		public override bool ClickTitle => false;
-		public virtual int JoinCost => 500;
-		public virtual TimeSpan JoinAge => TimeSpan.FromDays(0.0);
-		public virtual TimeSpan JoinGameAge => TimeSpan.FromDays(2.0);
-		public virtual TimeSpan QuitAge => TimeSpan.FromDays(7.0);
-		public virtual TimeSpan QuitGameAge => TimeSpan.FromDays(4.0);
-		protected override List<SBInfo> SBInfos => m_SBInfos;
-		public override void InitSBInfo()
-		{
-		}
+        public override bool IsActiveVendor
+        {
+            get
+            {
+                return false;
+            }
+        }
+        public override bool ClickTitle
+        {
+            get
+            {
+                return false;
+            }
+        }
+        public virtual int JoinCost
+        {
+            get
+            {
+                return 500;
+            }
+        }
+        public virtual TimeSpan JoinAge
+        {
+            get
+            {
+                return TimeSpan.FromDays(0.0);
+            }
+        }
+        public virtual TimeSpan JoinGameAge
+        {
+            get
+            {
+                return TimeSpan.FromDays(2.0);
+            }
+        }
+        public virtual TimeSpan QuitAge
+        {
+            get
+            {
+                return TimeSpan.FromDays(7.0);
+            }
+        }
+        public virtual TimeSpan QuitGameAge
+        {
+            get
+            {
+                return TimeSpan.FromDays(4.0);
+            }
+        }
+        protected override List<SBInfo> SBInfos
+        {
+            get
+            {
+                return this.m_SBInfos;
+            }
+        }
+        public override void InitSBInfo()
+        {
+        }
 
-		public virtual bool CheckCustomReqs(PlayerMobile pm)
-		{
-			return true;
-		}
+        public virtual bool CheckCustomReqs(PlayerMobile pm)
+        {
+            return true;
+        }
 
-		public virtual void SayGuildTo(Mobile m)
-		{
-			SayTo(m, 1008055 + (int)NpcGuild);
-		}
+        public virtual void SayGuildTo(Mobile m)
+        {
+            this.SayTo(m, 1008055 + (int)this.NpcGuild);
+        }
 
-		public virtual void SayWelcomeTo(Mobile m)
-		{
-			SayTo(m, 1008054); // Welcome to the guild! Thou shalt find that fellow members shall grant thee lower prices in shops.
-		}
+        public virtual void SayWelcomeTo(Mobile m)
+        {
+            this.SayTo(m, 1008054); // Welcome to the guild! Thou shalt find that fellow members shall grant thee lower prices in shops.
+        }
 
-		public virtual void SayPriceTo(Mobile m)
-		{
-			m.Send(new MessageLocalizedAffix(m.NetState, Serial, Body, MessageType.Regular, SpeechHue, 3, 1008052, Name, AffixType.Append, JoinCost.ToString(), ""));
-		}
+        public virtual void SayPriceTo(Mobile m)
+        {
+            m.Send(new MessageLocalizedAffix(m.NetState, this.Serial, this.Body, MessageType.Regular, this.SpeechHue, 3, 1008052, this.Name, AffixType.Append, this.JoinCost.ToString(), ""));
+        }
 
-		public virtual bool WasNamed(string speech)
-		{
-			string name = Name;
+        public virtual bool WasNamed(string speech)
+        {
+            string name = this.Name;
 
-			return (name != null && Insensitive.StartsWith(speech, name));
-		}
+            return (name != null && Insensitive.StartsWith(speech, name));
+        }
 
-		public override bool HandlesOnSpeech(Mobile from)
-		{
-			if (from.InRange(Location, 2))
-				return true;
+        public override bool HandlesOnSpeech(Mobile from)
+        {
+            if (from.InRange(this.Location, 2))
+                return true;
 
-			return base.HandlesOnSpeech(from);
-		}
+            return base.HandlesOnSpeech(from);
+        }
 
-		public override void OnSpeech(SpeechEventArgs e)
-		{
-			Mobile from = e.Mobile;
+        public override void OnSpeech(SpeechEventArgs e)
+        {
+            Mobile from = e.Mobile;
 
-			if (!e.Handled && from is PlayerMobile && from.InRange(Location, 2) && WasNamed(e.Speech))
-			{
-				PlayerMobile pm = (PlayerMobile)from;
+            if (!e.Handled && from is PlayerMobile && from.InRange(this.Location, 2) && this.WasNamed(e.Speech))
+            {
+                PlayerMobile pm = (PlayerMobile)from;
 
-				if (e.HasKeyword(0x0004)) // *join* | *member*
-				{
-					if (pm.NpcGuild == NpcGuild)
-						SayTo(from, 501047); // Thou art already a member of our guild.
-					else if (pm.NpcGuild != NpcGuild.None)
-						SayTo(from, 501046); // Thou must resign from thy other guild first.
-					else if (pm.GameTime < JoinGameAge || (pm.CreationTime + JoinAge) > DateTime.UtcNow)
-						SayTo(from, 501048); // You are too young to join my guild...
-					else if (CheckCustomReqs(pm))
-						SayPriceTo(from);
-
-					e.Handled = true;
-				}
-				else if (e.HasKeyword(0x0005)) // *resign* | *quit*
-				{
-					if (pm.NpcGuild != NpcGuild)
-					{
-						SayTo(from, 501052); // Thou dost not belong to my guild!
-					}
-					else if ((pm.NpcGuildJoinTime + QuitAge) > DateTime.UtcNow || (pm.NpcGuildGameTime + QuitGameAge) > pm.GameTime)
-					{
-						SayTo(from, 501053); // You just joined my guild! You must wait a week to resign.
-					}
-					else
-					{
-						SayTo(from, 501054); // I accept thy resignation.
-						pm.NpcGuild = NpcGuild.None;
-					}
-
-					e.Handled = true;
-				}
-			}
-
-			base.OnSpeech(e);
-		}
-
-		public override void OnDoubleClick(Mobile from)
-		{
-			if (from is PlayerMobile pm && pm.InRange(Location, 3))
-			{
-				// 1. Проверяем активные XML-квесты игрока
-				foreach (BaseQuest active in pm.Quests)
-				{
-					if (active is DynamicXmlGuildQuest)
-					{
-						// Проверяем, этот ли гильдмастер выдавал задание
-						if (active.Quester != null && active.Quester != this)
-						{
-							if (active.Quester is Mobile qm)
-							{
-								string loc = (qm.Region != null && !string.IsNullOrEmpty(qm.Region.Name)) ? qm.Region.Name : "другом городе";
-								SayTo(pm, $"Это поручение тебе выдал {qm.Name} ({loc}). Обратись к нему, чтобы отчитаться.");
-							}
-							else
-							{
-								SayTo(pm, "Это поручение выдал другой гильдмастер. Обратись к нему.");
-							}
-							return;
-						}
-
-						// Если гильдмастер тот самый — открываем окно сдачи или прогресса
-						if (active.Completed)
-						{
-							pm.SendGump(new MondainQuestGump(active, MondainQuestGump.Section.Complete, false, true));
-						}
-						else
-						{
-							pm.SendGump(new MondainQuestGump(active, MondainQuestGump.Section.InProgress, false));
-						}
-						return;
-					}
-				}
-
-				// 2. Собираем все доступные квесты из XML (испытания ранга, снятие Young, обычные задания)
-				List<BaseQuest> availableQuests = new List<BaseQuest>();
-				string masterTypeName = GetType().Name;
-
-				foreach (XmlGuildQuestConfig cfg in XmlGuildQuestManager.Quests)
-				{
-					if (cfg.GuildType.Equals("Any", StringComparison.OrdinalIgnoreCase) ||
-						masterTypeName.IndexOf(cfg.GuildType, StringComparison.OrdinalIgnoreCase) >= 0)
-					{
-						DynamicXmlGuildQuest xmlQuest = new DynamicXmlGuildQuest(cfg)
-						{
-							Owner = pm,
-							Quester = this
-						};
-
-						if (xmlQuest.CanOffer())
-						{
-							availableQuests.Add(xmlQuest);
-						}
-					}
-				}
-
-				// 3. Предлагаем квест или открываем окно выбора
-				if (availableQuests.Count == 1)
+                if (e.HasKeyword(0x0004)) // *join* | *member*
                 {
-                    pm.SendGump(new MondainQuestGump(availableQuests[0]));
-                    return;
+                    if (pm.NpcGuild == this.NpcGuild)
+                        this.SayTo(from, 501047); // Thou art already a member of our guild.
+                    else if (pm.NpcGuild != NpcGuild.None)
+                        this.SayTo(from, 501046); // Thou must resign from thy other guild first.
+                    else if (pm.GameTime < this.JoinGameAge || (pm.CreationTime + this.JoinAge) > DateTime.UtcNow)
+                        this.SayTo(from, 501048); // You are too young to join my guild...
+                    else if (this.CheckCustomReqs(pm))
+                        this.SayPriceTo(from);
+
+                    e.Handled = true;
                 }
-                else if (availableQuests.Count > 1)
+                else if (e.HasKeyword(0x0005)) // *resign* | *quit*
                 {
-                    pm.CloseGump(typeof(GuildQuestSelectGump));
-                    pm.SendGump(new GuildQuestSelectGump(pm, availableQuests));
-                    return;
-                }
-                else
-                {
-                    // Если доступных квестов нет, проверяем, не на кулдауне ли испытание ранга
-                    TimeSpan remaining = XmlGuildQuestPersistence.GetRemainingRankCooldown(pm);
-                    if (remaining > TimeSpan.Zero)
+                    if (pm.NpcGuild != this.NpcGuild)
                     {
-                        SayTo(pm, $"Ты недавно прошел испытание. Новое задание на повышение ранга будет доступно через {(int)remaining.TotalHours} ч. {remaining.Minutes} мин.");
-                        return;
+                        this.SayTo(from, 501052); // Thou dost not belong to my guild!
                     }
+                    else if ((pm.NpcGuildJoinTime + this.QuitAge) > DateTime.UtcNow || (pm.NpcGuildGameTime + this.QuitGameAge) > pm.GameTime)
+                    {
+                        this.SayTo(from, 501053); // You just joined my guild! You must wait a week to resign.
+                    }
+                    else
+                    {
+                        this.SayTo(from, 501054); // I accept thy resignation.
+                        pm.NpcGuild = NpcGuild.None;
+                    }
+
+                    e.Handled = true;
                 }
-			}
+            }
 
-			base.OnDoubleClick(from);
-		}
+            base.OnSpeech(e);
+        }
 
-		public class GuildQuestSelectGump : Server.Gumps.Gump
-		{
-			private readonly PlayerMobile m_Player;
-			private readonly List<BaseQuest> m_Quests;
+        public override bool OnGoldGiven(Mobile from, Gold dropped)
+        {
+            if (from is PlayerMobile && dropped.Amount == this.JoinCost)
+            {
+                PlayerMobile pm = (PlayerMobile)from;
 
-			public GuildQuestSelectGump(PlayerMobile player, List<BaseQuest> quests) : base(100, 100)
-			{
-				m_Player = player;
-				m_Quests = quests;
+                if (pm.NpcGuild == this.NpcGuild)
+                {
+                    this.SayTo(from, 501047); // Thou art already a member of our guild.
+                }
+                else if (pm.NpcGuild != NpcGuild.None)
+                {
+                    this.SayTo(from, 501046); // Thou must resign from thy other guild first.
+                }
+                else if (pm.GameTime < this.JoinGameAge || (pm.CreationTime + this.JoinAge) > DateTime.UtcNow)
+                {
+                    this.SayTo(from, 501048); // You are too young to join my guild...
+                }
+                else if (this.CheckCustomReqs(pm))
+                {
+                    this.SayWelcomeTo(from);
 
-				AddPage(0);
-				AddBackground(0, 0, 360, 100 + (quests.Count * 35), 9270);
-				AddLabel(25, 20, 1153, $"Выберите задание гильдии (Ваш статус: {player.GetGuildRankTitle()}):");
+                    pm.NpcGuild = this.NpcGuild;
+                    pm.NpcGuildJoinTime = DateTime.UtcNow;
+                    pm.NpcGuildGameTime = pm.GameTime;
 
-				for (int i = 0; i < quests.Count; i++)
-				{
-					int y = 55 + (i * 35);
-					AddButton(25, y, 4005, 4007, i + 1, Server.Gumps.GumpButtonType.Reply, 0);
-					AddLabel(65, y + 2, 0x480, quests[i].Title.ToString());
-				}
-			}
+                    dropped.Delete();
+                    return true;
+                }
 
-			public override void OnResponse(NetState sender, Server.Gumps.RelayInfo info)
-			{
-				int index = info.ButtonID - 1;
-				if (index >= 0 && index < m_Quests.Count)
-				{
-					m_Player.SendGump(new MondainQuestGump(m_Quests[index]));
-				}
-			}
-		}
+                return false;
+            }
 
-		public override bool OnGoldGiven(Mobile from, Gold dropped)
-		{
-			if (from is PlayerMobile && dropped.Amount == JoinCost)
-			{
-				PlayerMobile pm = (PlayerMobile)from;
-
-				if (pm.NpcGuild == NpcGuild)
-				{
-					SayTo(from, 501047); // Thou art already a member of our guild.
-				}
-				else if (pm.NpcGuild != NpcGuild.None)
-				{
-					SayTo(from, 501046); // Thou must resign from thy other guild first.
-				}
-				else if (pm.GameTime < JoinGameAge || (pm.CreationTime + JoinAge) > DateTime.UtcNow)
-				{
-					SayTo(from, 501048); // You are too young to join my guild...
-				}
-				else if (CheckCustomReqs(pm))
-				{
-					SayWelcomeTo(from);
-
-					pm.NpcGuild = NpcGuild;
-					pm.NpcGuildJoinTime = DateTime.UtcNow;
-					pm.NpcGuildGameTime = pm.GameTime;
-
-					dropped.Delete();
-					return true;
-				}
-
-				return false;
-			}
-
-			return base.OnGoldGiven(from, dropped);
-		}
+            return base.OnGoldGiven(from, dropped);
+        }
 
 		public override void AddCustomContextEntries(Mobile from, List<ContextMenuEntry> list)
 		{
 			base.AddCustomContextEntries(from, list);
 		}
-		public override void Serialize(GenericWriter writer)
-		{
-			base.Serialize(writer);
-			writer.Write(0); // version
-		}
-		public override void Deserialize(GenericReader reader)
-		{
-			base.Deserialize(reader);
-			int version = reader.ReadInt();
-		}
-	}
+
+        public override void Serialize(GenericWriter writer)
+        {
+            base.Serialize(writer);
+
+            writer.Write((int)0); // version
+        }
+
+        public override void Deserialize(GenericReader reader)
+        {
+            base.Deserialize(reader);
+
+            int version = reader.ReadInt();
+        }
+    }
 }
