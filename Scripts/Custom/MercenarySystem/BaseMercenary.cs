@@ -14,17 +14,6 @@ namespace Server.Custom.MercenarySystem
 
 		protected override BaseAI ForcedAI => IsRangedCaster ? new MercenaryMageAI(this) : null;
 
-
-		public class MercenaryKnight : BaseMercenary { [Constructable] public MercenaryKnight() : base(MercenaryClass.Knight) { } public MercenaryKnight(Serial s) : base(s) { } public override void Serialize(GenericWriter w) { base.Serialize(w); } public override void Deserialize(GenericReader r) { base.Deserialize(r); } }
-		public class MercenaryMage : BaseMercenary { [Constructable] public MercenaryMage() : base(MercenaryClass.Mage) { } public MercenaryMage(Serial s) : base(s) { } public override void Serialize(GenericWriter w) { base.Serialize(w); } public override void Deserialize(GenericReader r) { base.Deserialize(r); } }
-		public class MercenaryRanger : BaseMercenary { [Constructable] public MercenaryRanger() : base(MercenaryClass.Ranger) { } public MercenaryRanger(Serial s) : base(s) { } public override void Serialize(GenericWriter w) { base.Serialize(w); } public override void Deserialize(GenericReader r) { base.Deserialize(r); } }
-		public class MercenaryBard : BaseMercenary { [Constructable] public MercenaryBard() : base(MercenaryClass.Bard) { } public MercenaryBard(Serial s) : base(s) { } public override void Serialize(GenericWriter w) { base.Serialize(w); } public override void Deserialize(GenericReader r) { base.Deserialize(r); } }
-		public class MercenaryThief : BaseMercenary { [Constructable] public MercenaryThief() : base(MercenaryClass.Thief) { } public MercenaryThief(Serial s) : base(s) { } public override void Serialize(GenericWriter w) { base.Serialize(w); } public override void Deserialize(GenericReader r) { base.Deserialize(r); } }
-		public class MercenaryPaladin : BaseMercenary { [Constructable] public MercenaryPaladin() : base(MercenaryClass.Paladin) { } public MercenaryPaladin(Serial s) : base(s) { } public override void Serialize(GenericWriter w) { base.Serialize(w); } public override void Deserialize(GenericReader r) { base.Deserialize(r); } }
-		public class MercenaryNecromancer : BaseMercenary { [Constructable] public MercenaryNecromancer() : base(MercenaryClass.Necromancer) { } public MercenaryNecromancer(Serial s) : base(s) { } public override void Serialize(GenericWriter w) { base.Serialize(w); } public override void Deserialize(GenericReader r) { base.Deserialize(r); } }
-		public class MercenarySamurai : BaseMercenary { [Constructable] public MercenarySamurai() : base(MercenaryClass.Samurai) { } public MercenarySamurai(Serial s) : base(s) { } public override void Serialize(GenericWriter w) { base.Serialize(w); } public override void Deserialize(GenericReader r) { base.Deserialize(r); } }
-
-
 		[CommandProperty(AccessLevel.GameMaster)]
 		public MercenaryClass Class { get => m_Class; set { m_Class = value; InvalidateProperties(); } }
 
@@ -36,7 +25,30 @@ namespace Server.Custom.MercenarySystem
 
 		public int NextLevelExperience => m_Progression.NextLevelExperience;
 
-		// Добавляем [Constructable] или создаем отдельные классы-наследники для спавнеров
+		public void RestoreProgression(int level, int experience, int nextLevelExperience)
+		{
+			if (m_Progression == null)
+				m_Progression = new MercenaryProgression();
+
+			m_Progression.Restore(this, m_Class, level, experience, nextLevelExperience);
+			Title = $"[{MercenaryProgression.GetRankTitle(m_Progression.Level)}]";
+			InvalidateProperties();
+		}
+
+		public void RestoreAppearance(int raceIndex, bool female)
+		{
+			if (raceIndex < 0 || raceIndex >= Race.Races.Length || Race.Races[raceIndex] == null)
+				raceIndex = Race.Human.RaceIndex;
+
+			Female = female;
+			Race = Race.Races[raceIndex];
+		}
+
+		public override int MaxWeight
+		{
+			get { return (((Core.ML && Race == Race.Human) ? 100 : 40) + (int)(3.5 * Str)); }
+		}
+
 		[Constructable]
 		public BaseMercenary() : this((MercenaryClass)Utility.Random(8))
 		{
@@ -48,8 +60,6 @@ namespace Server.Custom.MercenarySystem
 			m_Class = mClass;
 			m_Progression = new MercenaryProgression();
 
-			// BaseHire может сгенерировать свою внешность и вещи в base(),
-			// поэтому очищаем стартовые вещи от BaseHire перед выдачей классовых
 			ClearStarterItems();
 
 			Female = Utility.RandomBool();
@@ -125,6 +135,7 @@ namespace Server.Custom.MercenarySystem
 				SetSkill(SkillName.Swords, 85.0); SetSkill(SkillName.Bushido, 80.0); SetSkill(SkillName.Tactics, 80.0);
 				AddItem(new LeatherDo() { Movable = true, Hue = 2211 }); AddItem(new NoDachi() { Movable = true });
 			}
+
 			SetResistance(ResistanceType.Physical, 45);
 			SetResistance(ResistanceType.Fire, 35);
 			SetResistance(ResistanceType.Cold, 35);
@@ -141,6 +152,7 @@ namespace Server.Custom.MercenarySystem
 					item.Delete();
 			}
 		}
+
 		public void AwardExperience(int amount)
 		{
 			if (amount <= 0 || m_Progression.Level >= 10)
@@ -180,7 +192,6 @@ namespace Server.Custom.MercenarySystem
 						from.SendMessage("Не удалось убрать текущую экипировку в ваш рюкзак.");
 						return false;
 					}
-
 				}
 
 				if (!EquipItem(dropped))
@@ -304,91 +315,84 @@ namespace Server.Custom.MercenarySystem
 			base.Deserialize(reader);
 			int version = reader.ReadInt();
 			m_Class = MercenaryClassUtility.FromSerializedValue(reader.ReadInt());
-
 			m_Progression = new MercenaryProgression();
 			m_Progression.Level = reader.ReadInt();
 			m_Progression.Experience = reader.ReadInt();
 			m_Progression.NextLevelExperience = reader.ReadInt();
-
 			if (IsRangedCaster)
 			{
 				RangeFight = 6;
 				ChangeAIType(AI);
 			}
-
 			EnsureBackpack();
-
 			foreach (Item item in Items)
 			{
 				if (item != null && !item.Deleted && item.Layer != Layer.Backpack)
 					item.Movable = true;
 			}
-
 			Title = $"[{MercenaryProgression.GetRankTitle(m_Progression.Level)}]";
 		}
-
 		private bool IsRangedCaster
 		{
 			get
 			{
 				return m_Class == MercenaryClass.Mage || m_Class == MercenaryClass.Necromancer ||
-					   m_Class == MercenaryClass.Bard;
+				m_Class == MercenaryClass.Bard;
 			}
 		}
 	}
-
+	// Классы-обёртки на верхнем уровне пространства имён для XmlSpawner
+	public class MercenaryKnight : BaseMercenary { [Constructable] public MercenaryKnight() : base(MercenaryClass.Knight) { } public MercenaryKnight(Serial s) : base(s) { } public override void Serialize(GenericWriter w) { base.Serialize(w); } public override void Deserialize(GenericReader r) { base.Deserialize(r); } }
+	public class MercenaryMage : BaseMercenary { [Constructable] public MercenaryMage() : base(MercenaryClass.Mage) { } public MercenaryMage(Serial s) : base(s) { } public override void Serialize(GenericWriter w) { base.Serialize(w); } public override void Deserialize(GenericReader r) { base.Deserialize(r); } }
+	public class MercenaryRanger : BaseMercenary { [Constructable] public MercenaryRanger() : base(MercenaryClass.Ranger) { } public MercenaryRanger(Serial s) : base(s) { } public override void Serialize(GenericWriter w) { base.Serialize(w); } public override void Deserialize(GenericReader r) { base.Deserialize(r); } }
+	public class MercenaryBard : BaseMercenary { [Constructable] public MercenaryBard() : base(MercenaryClass.Bard) { } public MercenaryBard(Serial s) : base(s) { } public override void Serialize(GenericWriter w) { base.Serialize(w); } public override void Deserialize(GenericReader r) { base.Deserialize(r); } }
+	public class MercenaryThief : BaseMercenary { [Constructable] public MercenaryThief() : base(MercenaryClass.Thief) { } public MercenaryThief(Serial s) : base(s) { } public override void Serialize(GenericWriter w) { base.Serialize(w); } public override void Deserialize(GenericReader r) { base.Deserialize(r); } }
+	public class MercenaryPaladin : BaseMercenary { [Constructable] public MercenaryPaladin() : base(MercenaryClass.Paladin) { } public MercenaryPaladin(Serial s) : base(s) { } public override void Serialize(GenericWriter w) { base.Serialize(w); } public override void Deserialize(GenericReader r) { base.Deserialize(r); } }
+	public class MercenaryNecromancer : BaseMercenary { [Constructable] public MercenaryNecromancer() : base(MercenaryClass.Necromancer) { } public MercenaryNecromancer(Serial s) : base(s) { } public override void Serialize(GenericWriter w) { base.Serialize(w); } public override void Deserialize(GenericReader r) { base.Deserialize(r); } }
+	public class MercenarySamurai : BaseMercenary { [Constructable] public MercenarySamurai() : base(MercenaryClass.Samurai) { } public MercenarySamurai(Serial s) : base(s) { } public override void Serialize(GenericWriter w) { base.Serialize(w); } public override void Deserialize(GenericReader r) { base.Deserialize(r); } }
 	public class MercenaryMageAI : MageAI
 	{
 		private const int MinimumCombatDistance = 5;
 		private const int PreferredCombatDistance = 6;
 		private const int MaximumCombatDistance = 8;
-
 		public MercenaryMageAI(BaseCreature mobile) : base(mobile)
 		{
 		}
-
 		public override void RunTo(IDamageable target)
 		{
 			if (target == null || target.Deleted)
 				return;
-
 			int distance = (int)m_Mobile.GetDistanceToSqrt(target);
-
 			if (distance < MinimumCombatDistance)
 			{
 				RunFrom(target);
 			}
 			else if (distance > MaximumCombatDistance &&
-					 !MoveTo(target, true, PreferredCombatDistance))
+			!MoveTo(target, true, PreferredCombatDistance))
 			{
 				OnFailedMove();
 			}
 		}
 	}
-
 	public class MercenaryBackpack : Backpack
 	{
 		[Constructable]
 		public MercenaryBackpack()
 		{
 		}
-
 		public MercenaryBackpack(Serial serial) : base(serial)
 		{
 		}
-
 		public override void Serialize(GenericWriter writer)
 		{
 			base.Serialize(writer);
 			writer.Write((int)0);
 		}
-
 		public override void Deserialize(GenericReader reader)
 		{
 			base.Deserialize(reader);
 			reader.ReadInt();
 		}
-
 		public override int DefaultMaxWeight
 		{
 			get
