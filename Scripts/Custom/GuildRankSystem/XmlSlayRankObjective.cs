@@ -54,8 +54,13 @@ namespace Server.Engines.Quests
 
             if (monsterRank == m_TargetRank)
             {
-                CurProgress++;
+                CurProgress = Math.Min(MaxProgress, CurProgress + 1);
                 pm.SendMessage(0x59, $"Убит монстр {m_TargetRank}-го ранга! Прогресс: {CurProgress}/{MaxProgress}");
+
+                if (CurProgress >= MaxProgress)
+                {
+                    Complete();
+                }
             }
         }
 

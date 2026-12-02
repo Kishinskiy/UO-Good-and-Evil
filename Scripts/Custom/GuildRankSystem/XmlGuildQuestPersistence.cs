@@ -12,6 +12,10 @@ namespace Server.Engines.Quests
         private static readonly string SaveDir = Path.Combine(Core.BaseDirectory, "Saves", "GuildQuests");
         private static readonly string SavePath = Path.Combine(SaveDir, "ActiveGuildQuests.xml");
 
+        // Хранит время последней сдачи рангового квеста (Serial игрока -> Время UTC)
+        private static readonly Dictionary<int, DateTime> RankCooldowns = new Dictionary<int, DateTime>();
+        public static readonly TimeSpan RankQuestCooldown = TimeSpan.FromHours(4);
+
         public static void Configure()
         {
             EventSink.WorldSave += OnWorldSave;
@@ -20,6 +24,30 @@ namespace Server.Engines.Quests
         public static void Initialize()
         {
             Timer.DelayCall(TimeSpan.Zero, LoadActiveQuests);
+        }
+
+        public static void SetRankCooldown(PlayerMobile pm)
+        {
+            if (pm != null)
+            {
+                RankCooldowns[pm.Serial.Value] = DateTime.UtcNow + RankQuestCooldown;
+            }
+        }
+
+        public static TimeSpan GetRemainingRankCooldown(PlayerMobile pm)
+        {
+            if (pm == null)
+                return TimeSpan.Zero;
+
+            if (RankCooldowns.TryGetValue(pm.Serial.Value, out DateTime expireTime))
+            {
+                if (expireTime > DateTime.UtcNow)
+                    return expireTime - DateTime.UtcNow;
+
+                RankCooldowns.Remove(pm.Serial.Value);
+            }
+
+            return TimeSpan.Zero;
         }
 
         private static void OnWorldSave(WorldSaveEventArgs e)
@@ -36,6 +64,7 @@ namespace Server.Engines.Quests
 
                 XElement root = new XElement("ActiveGuildQuests");
 
+                // 1. Сохраняем активные квесты игроков
                 foreach (Mobile m in World.Mobiles.Values)
                 {
                     if (m is PlayerMobile pm && pm.Quests != null && pm.Quests.Count > 0)
@@ -44,9 +73,12 @@ namespace Server.Engines.Quests
                         {
                             if (q is DynamicXmlGuildQuest dq && dq.Config != null)
                             {
+                                int questerSerial = (dq.Quester is Mobile qm) ? qm.Serial.Value : 0;
+
                                 XElement questEl = new XElement("PlayerQuest",
                                     new XAttribute("serial", pm.Serial.Value),
-                                    new XAttribute("questId", dq.Config.Id)
+                                    new XAttribute("questId", dq.Config.Id),
+                                    new XAttribute("quester", questerSerial)
                                 );
 
                                 for (int i = 0; i < dq.Objectives.Count; i++)
@@ -65,6 +97,22 @@ namespace Server.Engines.Quests
                     }
                 }
 
+                // 2. Сохраняем активные кулдауны на ранговые квесты
+                XElement cooldownsEl = new XElement("RankCooldowns");
+                DateTime now = DateTime.UtcNow;
+
+                foreach (var kvp in RankCooldowns)
+                {
+                    if (kvp.Value > now)
+                    {
+                        cooldownsEl.Add(new XElement("Cooldown",
+                            new XAttribute("serial", kvp.Key),
+                            new XAttribute("expiresUtc", kvp.Value.ToString("o"))
+                        ));
+                    }
+                }
+                root.Add(cooldownsEl);
+
                 XDocument doc = new XDocument(new XDeclaration("1.0", "utf-8", "yes"), root);
                 doc.Save(SavePath);
             }
@@ -77,8 +125,9 @@ namespace Server.Engines.Quests
         public static void LoadActiveQuests()
         {
             XmlGuildQuestManager.EnsureLoaded();
+            RankCooldowns.Clear();
 
-            // 1. Удаляем все "пустые/сломанные" экземпляры DynamicXmlGuildQuest
+            // Удаляем сломанные экземпляры DynamicXmlGuildQuest
             foreach (Mobile m in World.Mobiles.Values)
             {
                 if (m is PlayerMobile pm && pm.Quests != null)
@@ -123,7 +172,6 @@ namespace Server.Engines.Quests
                         continue;
                     }
 
-                    // Удаляем дубликат, если он уже есть у игрока
                     for (int i = pm.Quests.Count - 1; i >= 0; i--)
                     {
                         if (pm.Quests[i] is DynamicXmlGuildQuest existing && existing.Config != null && existing.Config.Id == questId)
@@ -134,6 +182,16 @@ namespace Server.Engines.Quests
 
                     DynamicXmlGuildQuest restoredQuest = new DynamicXmlGuildQuest(config);
                     restoredQuest.Owner = pm;
+
+                    int questerSerial = (int?)questEl.Attribute("quester") ?? 0;
+                    if (questerSerial > 0)
+                    {
+                        Mobile questerMob = World.FindMobile(new Serial(questerSerial));
+                        if (questerMob != null && !questerMob.Deleted)
+                        {
+                            restoredQuest.Quester = questerMob;
+                        }
+                    }
 
                     foreach (XElement objEl in questEl.Elements("Objective"))
                     {
@@ -155,7 +213,27 @@ namespace Server.Engines.Quests
                     restoredCount++;
                 }
 
-                Console.WriteLine($"[GuildRankSystem] Восстановлено активных гильдейских квестов из файла: {restoredCount}");
+                // Загружаем кулдауны
+                XElement cooldownsEl = doc.Root.Element("RankCooldowns");
+                if (cooldownsEl != null)
+                {
+                    DateTime now = DateTime.UtcNow;
+                    foreach (XElement cdEl in cooldownsEl.Elements("Cooldown"))
+                    {
+                        int serialVal = (int?)cdEl.Attribute("serial") ?? 0;
+                        string expiresStr = (string)cdEl.Attribute("expiresUtc");
+
+                        if (serialVal > 0 && DateTime.TryParse(expiresStr, null, System.Globalization.DateTimeStyles.RoundtripKind, out DateTime expiresUtc))
+                        {
+                            if (expiresUtc > now)
+                            {
+                                RankCooldowns[serialVal] = expiresUtc;
+                            }
+                        }
+                    }
+                }
+
+                Console.WriteLine($"[GuildRankSystem] Восстановлено квестов: {restoredCount}, активных кулдаунов ранга: {RankCooldowns.Count}");
             }
             catch (Exception ex)
             {

@@ -8,7 +8,7 @@ namespace Server.Engines.Quests
     {
         public override object ObjectiveDescription
         {
-            get { return $"Наберите {MaxProgress} очков охоты, побеждая монстров."; }
+            get { return $"Наберите {MaxProgress:N0} очков охоты, побеждая монстров (набрано: {CurProgress:N0}/{MaxProgress:N0})."; }
         }
 
         public RankPointsObjective() : base(5000)
@@ -54,12 +54,18 @@ namespace Server.Engines.Quests
             if (monsterRank == 0)
                 return;
 
-            int earned = RankSystemHelper.CalculateEarnedPoints(pm.QuestGuildRank, monsterRank);
+            bool isFelucca = bc.Map == Map.Felucca;
+            int earned = RankSystemHelper.CalculateEarnedPoints(pm.QuestGuildRank, monsterRank, isFelucca);
 
             if (earned > 0)
             {
-                CurProgress += earned;
-                pm.SendMessage(0x59, $"Убит враг {monsterRank}-го ранга! Очки испытания: +{earned} ({CurProgress}/{MaxProgress})");
+                CurProgress = Math.Min(MaxProgress, CurProgress + earned);
+                pm.SendMessage(0x59, $"Убит враг {monsterRank}-го ранга! Очки испытания: +{earned} ({CurProgress:N0}/{MaxProgress:N0})");
+
+                if (CurProgress >= MaxProgress)
+                {
+                    Complete();
+                }
             }
             else
             {

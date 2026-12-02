@@ -12,7 +12,21 @@ namespace Server.Engines.Quests
         public XmlGuildQuestConfig Config { get; private set; }
 
         public override object Title => Config != null ? Config.Title : "Задание гильдии";
-        public override object Description => Config != null ? Config.Description : "";
+
+        public override object Description
+        {
+            get
+            {
+                string baseDesc = Config != null ? Config.Description : "";
+                if (Quester is Mobile m)
+                {
+                    string location = m.Region != null && !string.IsNullOrEmpty(m.Region.Name) ? m.Region.Name : "неизвестно";
+                    return $"<BASEFONT COLOR=#FFD700>Заказчик: {m.Name} ({location})</BASEFONT><BR><BR>{baseDesc}";
+                }
+                return baseDesc;
+            }
+        }
+
         public override object Refuse => "Возвращайся, если передумаешь.";
         public override object Uncomplete => "Ты еще не выполнил все условия этого поручения.";
         public override object Complete => "Отличная работа! Гильдия ценит твой вклад.";
@@ -81,6 +95,14 @@ namespace Server.Engines.Quests
             if (Owner == null || Config == null)
                 return false;
 
+            // Проверка 4-часового кулдауна для испытаний на повышение ранга
+            if (Config.SetRank > 0)
+            {
+                TimeSpan remaining = XmlGuildQuestPersistence.GetRemainingRankCooldown(Owner);
+                if (remaining > TimeSpan.Zero)
+                    return false;
+            }
+
             if (Config.OnlyYoung && !Owner.Young)
                 return false;
 
@@ -129,6 +151,10 @@ namespace Server.Engines.Quests
                 {
                     Owner.QuestGuildRank = Config.SetRank;
                     Owner.SendMessage(0x35, $"Поздравляем! Ваш новый статус: {Owner.GetGuildRankTitle()}!");
+
+                    // Запускаем 4-часовой кулдаун на следующее испытание ранга
+                    XmlGuildQuestPersistence.SetRankCooldown(Owner);
+                    Owner.SendMessage(0x59, "Следующее испытание на повышение ранга будет доступно через 4 часа.");
                 }
 
                 if (Config.RemoveYoung && Owner.Young)
@@ -187,13 +213,18 @@ namespace Server.Engines.Quests
             if (Owner != null)
             {
                 Owner.PlaySound(CompleteSound);
+
+                string questerInfo = Quester is Mobile m
+                    ? $"гильдмастеру {m.Name}"
+                    : "гильдмастеру, выдавшему задание";
+
                 if (Config != null && Config.SetRank > 0)
                 {
-                    Owner.SendMessage(0x35, "Испытание выполнено! Вернитесь к любому гильдмастеру, чтобы сдать квест и получить новый ранг.");
+                    Owner.SendMessage(0x35, $"Испытание выполнено! Вернитесь к {questerInfo}, чтобы сдать квест и получить новый ранг.");
                 }
                 else
                 {
-                    Owner.SendMessage(0x35, "Задание выполнено! Вернитесь к гильдмастеру, чтобы сдать квест и получить награду.");
+                    Owner.SendMessage(0x35, $"Задание выполнено! Вернитесь к {questerInfo}, чтобы сдать квест и получить награду.");
                 }
             }
         }
@@ -201,7 +232,7 @@ namespace Server.Engines.Quests
         public override void Serialize(GenericWriter writer)
         {
             base.Serialize(writer);
-            writer.Write(2); // Версия 2: данные сохраняются через XmlGuildQuestPersistence
+            writer.Write(2);
         }
 
         public override void Deserialize(GenericReader reader)
@@ -209,7 +240,6 @@ namespace Server.Engines.Quests
             base.Deserialize(reader);
             int version = reader.ReadInt();
 
-            // Обратная совместимость со старыми сейвами версии 0 и 1, чтобы не сбить поток чтения
             if (version <= 1)
             {
                 string oldQuestId = reader.ReadString();
