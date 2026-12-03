@@ -30,13 +30,13 @@ namespace Server.Items
             else if (pm.AbyssEntry)
             {
                 pm.SendMessage("You have completed a Sacred quest already!");
-                Delete();
+                // Delete();
             }
             else
             {
                 pm.AbyssEntry = true;
                 pm.SendMessage("You have completed the Sacred quest and now have entry to the Underworld");
-                Delete();
+                // Delete();
             }
         }
 
