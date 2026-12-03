@@ -15,6 +15,7 @@ namespace Server.Custom.VirtueQuests
 	{
 		public static string RitualMantra { get; private set; }
 		public static Point3D PentagramCenter { get; private set; }
+		public static List<Point3D> CenterTiles { get; private set; } = new List<Point3D>();
 		public static int SearchRadius { get; private set; }
 		public static List<Map> AllowedMaps { get; private set; } = new List<Map>();
 		public static List<Point2D> PentagramPoints { get; private set; } = new List<Point2D>();
@@ -77,7 +78,7 @@ namespace Server.Custom.VirtueQuests
 				}
 
 				e.Mobile.SendMessage(0x44, $"Загружено из: {loadedFrom}");
-				e.Mobile.SendMessage(0x58, $"Центр: {PentagramCenter} | Лучей: {PentagramPoints.Count} | Реликвий: {RequiredRelicTypes.Count}");
+				e.Mobile.SendMessage(0x58, $"Центр (2x2): {PentagramCenter} | Лучей: {PentagramPoints.Count} | Реликвий: {RequiredRelicTypes.Count}");
 			}
 			catch (Exception ex)
 			{
@@ -115,14 +116,17 @@ namespace Server.Custom.VirtueQuests
 			}
 
 			XmlNode centerNode = root.SelectSingleNode("Center");
-			if (centerNode != null)
-			{
-				PentagramCenter = new Point3D(
-					ReadAttrInt(centerNode, "x", 4595),
-					ReadAttrInt(centerNode, "y", 3575),
-					ReadAttrInt(centerNode, "z", 75)
-				);
-			}
+			int cx = centerNode != null ? ReadAttrInt(centerNode, "x", 4594) : 4594;
+			int cy = centerNode != null ? ReadAttrInt(centerNode, "y", 3574) : 3574;
+			int cz = centerNode != null ? ReadAttrInt(centerNode, "z", 75) : 75;
+
+			PentagramCenter = new Point3D(cx, cy, cz);
+
+			CenterTiles.Clear();
+			CenterTiles.Add(new Point3D(cx, cy, cz));
+			CenterTiles.Add(new Point3D(cx + 1, cy, cz));
+			CenterTiles.Add(new Point3D(cx, cy + 1, cz));
+			CenterTiles.Add(new Point3D(cx + 1, cy + 1, cz));
 
 			PentagramPoints.Clear();
 			XmlNodeList rayNodes = root.SelectNodes("Rays/Ray");
@@ -210,7 +214,7 @@ namespace Server.Custom.VirtueQuests
 		}
 
 		[Usage("CheckPentagram")]
-		[Description("Подсвечивает центр и лучи пентаграммы на 16 секунд и выводит названия предметов на них.")]
+		[Description("Подсвечивает центр (4 клетки) и лучи пентаграммы на 16 секунд и выводит названия предметов на них.")]
 		private static void OnCheckPentagramCommand(CommandEventArgs e)
 		{
 			Mobile from = e.Mobile;
@@ -222,14 +226,17 @@ namespace Server.Custom.VirtueQuests
 			}
 
 			Map map = from.Map;
-			from.SendMessage(0x44, $"=== Центр пентаграммы: {PentagramCenter} (подсветка на 16 сек.) ===");
+			from.SendMessage(0x44, $"=== Центр пентаграммы (2x2 от {PentagramCenter}) — подсветка на 16 сек. ===");
 
 			Timer.DelayCall(TimeSpan.Zero, TimeSpan.FromSeconds(2.0), 8, () =>
 			{
 				if (map == null || map == Map.Internal)
 					return;
 
-				Effects.SendLocationEffect(PentagramCenter, map, 0x376A, 30, 10, 0x44, 0);
+				foreach (Point3D cTile in CenterTiles)
+				{
+					Effects.SendLocationEffect(cTile, map, 0x376A, 30, 10, 0x44, 0);
+				}
 
 				for (int i = 0; i < PentagramPoints.Count; i++)
 				{
@@ -260,21 +267,24 @@ namespace Server.Custom.VirtueQuests
 			}
 
 			List<string> centerNames = new List<string>();
-			IPooledEnumerable cEable = map.GetItemsInRange(PentagramCenter, 0);
-			foreach (Item item in cEable)
+			foreach (Point3D cTile in CenterTiles)
 			{
-				if (!item.Deleted && item.Movable)
+				IPooledEnumerable cEable = map.GetItemsInRange(cTile, 0);
+				foreach (Item item in cEable)
 				{
-					string displayName = string.IsNullOrEmpty(item.Name) ? item.ItemData.Name : item.Name;
-					centerNames.Add($"{displayName} [Тип: {item.GetType().Name}]");
+					if (!item.Deleted && item.Movable)
+					{
+						string displayName = string.IsNullOrEmpty(item.Name) ? item.ItemData.Name : item.Name;
+						centerNames.Add($"{displayName} ({cTile.X},{cTile.Y}) [Тип: {item.GetType().Name}]");
+					}
 				}
+				cEable.Free();
 			}
-			cEable.Free();
 
 			if (centerNames.Count > 0)
-				from.SendMessage(0x44, $"Центр ({PentagramCenter.X}, {PentagramCenter.Y}): {string.Join(", ", centerNames)}");
+				from.SendMessage(0x44, $"Центр (4 клетки): {string.Join(", ", centerNames)}");
 			else
-				from.SendMessage(0x3B2, $"Центр ({PentagramCenter.X}, {PentagramCenter.Y}): пусто");
+				from.SendMessage(0x3B2, "Центр (4 клетки): пусто");
 		}
 
 		private static void OnPlayerSpeech(SpeechEventArgs e)
@@ -299,16 +309,13 @@ namespace Server.Custom.VirtueQuests
 				pm.PlaySound(0x5C);
 				return;
 			}
-
 			foreach (Item item in foundOfferings)
 			{
 				Effects.SendLocationEffect(item.Location, pm.Map, 0x3709, 30, 10, 1161, 0);
 				item.Delete();
 			}
-
 			ExecuteRitual(pm, pm.Map);
 		}
-
 		private static List<Item> CheckOfferingsUnordered(Map map)
 		{
 			if (PentagramPoints.Count == 0 || RequiredRelicTypes.Count == 0)
@@ -340,18 +347,23 @@ namespace Server.Custom.VirtueQuests
 			if (CenterCatalystType != null)
 			{
 				Item centerItem = null;
-				IPooledEnumerable cEable = map.GetItemsInRange(PentagramCenter, 0);
-				foreach (Item item in cEable)
+				foreach (Point3D cTile in CenterTiles)
 				{
-					if (!item.Deleted && item.Movable && item.GetType() == CenterCatalystType)
+					IPooledEnumerable cEable = map.GetItemsInRange(cTile, 0);
+					foreach (Item item in cEable)
 					{
-						if (RequireDecodedTome && item is AncientLoreTome tome && !tome.IsDecoded)
-							continue;
-						centerItem = item;
-						break;
+						if (!item.Deleted && item.Movable && item.GetType() == CenterCatalystType)
+						{
+							if (RequireDecodedTome && item is AncientLoreTome tome && !tome.IsDecoded)
+								continue;
+							centerItem = item;
+							break;
+						}
 					}
+					cEable.Free();
+					if (centerItem != null)
+						break;
 				}
-				cEable.Free();
 				if (centerItem == null)
 					return null;
 				collected.Add(centerItem);
