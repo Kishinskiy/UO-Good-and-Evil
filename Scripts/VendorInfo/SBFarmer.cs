@@ -1,5 +1,6 @@
 using Server.Items;
 using System.Collections.Generic;
+using Server.Custom.Farms;
 
 namespace Server.Mobiles
 {
@@ -38,7 +39,30 @@ namespace Server.Mobiles
                 Add(new GenericBuyInfo(typeof(Grapes), 3, 20, 0x9D1, 0, true));
                 Add(new GenericBuyInfo(typeof(Apple), 3, 20, 0x9D0, 0, true));
                 Add(new GenericBuyInfo(typeof(SheafOfHay), 2, 20, 0xF36, 0));
-                Add(new GenericBuyInfo(typeof(Hoe), 5, 20, 3897, 0));
+				Add(new GenericBuyInfo(typeof(Hoe), 5, 20, 3897, 0));
+				// Горшок для растений
+                Add(new GenericBuyInfo("farm plant pot", typeof(FarmPlantPot), 250, 20, 0x1602, 0));
+				
+                // Семена
+                Add(new GenericBuyInfo("Onion Seed", typeof(OnionSeed), 15, 20, 0xDCF, 0));
+                Add(new GenericBuyInfo("Potato Seed", typeof(PotatoSeed), 15, 20, 0xDCF, 0));
+                Add(new GenericBuyInfo("Cabbage Seed", typeof(CabbageSeed), 15, 20, 0xDCF, 0));
+                Add(new GenericBuyInfo("Carrot Seed", typeof(CarrotSeed), 15, 20, 0xDCF, 0));
+                Add(new GenericBuyInfo("Lettuce Seed", typeof(LettuceSeed), 15, 20, 0xDCF, 0));
+                Add(new GenericBuyInfo("Pumpkin Seed", typeof(PumpkinSeed), 20, 20, 0xDCF, 0));
+                Add(new GenericBuyInfo("Turnip Seed", typeof(TurnipSeed), 15, 20, 0xDCF, 0));
+                Add(new GenericBuyInfo("Grapes Seed", typeof(GrapesSeed), 25, 20, 0xDCF, 0));
+                Add(new GenericBuyInfo("Watermelon Seed", typeof(WatermelonSeed), 25, 20, 0xDCF, 0));
+                Add(new GenericBuyInfo("Wheat Seed", typeof(WheatSeed), 10, 20, 0xDCF, 0));
+                Add(new GenericBuyInfo("Apple Seed", typeof(AppleSeed), 30, 20, 0xDCF, 0));
+                Add(new GenericBuyInfo("Peach Seed", typeof(PeachSeed), 30, 20, 0xDCF, 0));
+                Add(new GenericBuyInfo("Pear Seed", typeof(PearSeed), 30, 20, 0xDCF, 0));
+                Add(new GenericBuyInfo("Banana Seed", typeof(BananaSeed), 35, 20, 0xDCF, 0));
+                Add(new GenericBuyInfo("Lemon Seed", typeof(LemonSeed), 30, 20, 0xDCF, 0));
+                Add(new GenericBuyInfo("Lime Seed", typeof(LimeSeed), 30, 20, 0xDCF, 0));
+                Add(new GenericBuyInfo("Coconut Seed", typeof(CoconutSeed), 40, 20, 0xDCF, 0));
+                Add(new GenericBuyInfo("Dates Seed", typeof(DatesSeed), 40, 20, 0xDCF, 0));
+				
             }
         }
 
