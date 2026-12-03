@@ -305,20 +305,53 @@ namespace Server.Custom.VirtueQuests
 
 			if (!string.Equals(e.Speech.Trim(), RitualMantra, StringComparison.OrdinalIgnoreCase))
 				return;
+
 			e.Blocked = true;
+
 			List<Item> foundOfferings = CheckOfferingsUnordered(pm.Map, out string failReason);
+
 			if (foundOfferings == null)
 			{
 				pm.SendMessage(0x22, failReason ?? "Ритуал не завершен! Проверьте наличие всех священных реликвий на пентаграмме.");
 				pm.PlaySound(0x5C);
 				return;
 			}
+
+			Map map = pm.Map;
+			Point3D spawnLoc = new Point3D(PentagramCenter.X + 1, PentagramCenter.Y + 1, PentagramCenter.Z);
+
+			// ФАЗА 1: Вспышка огня на каждом артефакте и разряды молний
+			Effects.PlaySound(spawnLoc, map, 0x208); // Звук воспламенения (Flamestrike)
+
 			foreach (Item item in foundOfferings)
 			{
-				Effects.SendLocationEffect(item.Location, pm.Map, 0x3709, 30, 10, 1161, 0);
-				item.Delete();
+				if (item != null && !item.Deleted)
+				{
+					// Мощный столб огня (0x3709) на месте каждой реликвии, как в CheckPentagram
+					Effects.SendLocationEffect(item.Location, map, 0x3709, 30, 10, 1161, 0);
+
+					// Невидимый манекен для удара молнии точно в координаты предмета
+					Effects.SendBoltEffect(new Entity(Serial.Zero, item.Location, map), true, 0);
+
+					item.Delete();
+				}
 			}
-			ExecuteRitual(pm, pm.Map);
+
+			// Дополнительные удары молний по всем 5 лучам пентаграммы
+			for (int i = 0; i < PentagramPoints.Count; i++)
+			{
+				Point3D rayLoc = GetRayLocation(i);
+				Effects.SendBoltEffect(new Entity(Serial.Zero, rayLoc, map), true, 0);
+			}
+
+			// ФАЗА 2: Через 1.5 секунды — землетрясение, дикий рёв демона и открытие врат
+			Timer.DelayCall(TimeSpan.FromSeconds(1.5), () =>
+			{
+				if (map == null || map == Map.Internal)
+					return;
+
+				ExecuteRitual(pm, map);
+			});
 		}
 		private static bool IsAnkhCharged(Item item)
 		{
@@ -419,18 +452,46 @@ namespace Server.Custom.VirtueQuests
 		{
 			Point3D spawnLoc = new Point3D(PentagramCenter.X + 1, PentagramCenter.Y + 1, PentagramCenter.Z);
 
-			Effects.PlaySound(spawnLoc, map, 0x207);
+			// 1. Дикий рёв демона (0x165) и раскат грома (0x29)
+			Effects.PlaySound(spawnLoc, map, 0x165);
+			Effects.PlaySound(spawnLoc, map, 0x029);
+
+			// 2. Землетрясение (тряска экрана) для всех игроков в радиусе 20 тайлов
+			IPooledEnumerable clients = map.GetClientsInRange(spawnLoc, 20);
+			foreach (NetState ns in clients)
+			{
+				if (ns.Mobile != null)
+				{
+					// Звук землетрясения (0x2F3) и визуальная тряска камеры
+					ns.Mobile.PlaySound(0x2F3);
+					// ns.Mobile.Send(new ScreenShake());
+					for (int j = 0; j < 10; j++)
+					{
+						int rx = spawnLoc.X + Utility.RandomMinMax(-4, 4);
+						int ry = spawnLoc.Y + Utility.RandomMinMax(-4, 4);
+						Point3D dustLoc = new Point3D(rx, ry, spawnLoc.Z);
+						Effects.SendLocationEffect(dustLoc, map, 0x36BD, 20, 10, 0, 0); // Взрыв камней и пыли
+					}
+				}
+			}
+			clients.Free();
+
+			// 3. Вспышки огня и молния в центр (по всем 4 центральным клеткам)
+			foreach (Point3D cTile in CenterTiles)
+			{
+				Effects.SendLocationEffect(cTile, map, 0x3709, 30, 10, 1153, 0);
+			}
 			Effects.SendLocationEffect(spawnLoc, map, 0x3728, 13, 1, 1153, 0);
+			Effects.SendBoltEffect(new Entity(Serial.Zero, spawnLoc, map), true, 0);
 
 			if (string.Equals(RewardMode, "Champion", StringComparison.OrdinalIgnoreCase))
 			{
-				// Если карма отрицательная — призываем испытание Мондейна (SeraphimGuardian), если положительная — AvatarTrial (DarkLord)
 				bool isDark = pm.Karma < 0;
 				ChampionSpawnType trialType = isDark ? ChampionSpawnType.MondainTrial : ChampionSpawnType.AvatarTrial;
 
 				pm.SendMessage(0x58, isDark
-					? "Небеса разверзлись над пентаграммой! Силы Света явились покарать вас!"
-					: "В центре пентаграммы открылся багровый разлом! Легионы Тьмы устремились в мир!");
+					? "Земля содрогается! Небеса разверзлись над пентаграммой — Силы Света явились покарать вас!"
+					: "Земля содрогается от дикого рёва! В центре пентаграммы открылся багровый разлом!");
 
 				// Удаляем старые неактивные врата, если они остались
 				IPooledEnumerable eable = map.GetItemsInRange(spawnLoc, 3);
