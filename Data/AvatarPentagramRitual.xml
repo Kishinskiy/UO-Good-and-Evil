@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8" ?>
 <PentagramRitual>
   <!-- Мантра для запуска ритуала -->
   <Mantra>vas kal an mani</Mantra>
@@ -22,21 +22,21 @@
 </Rays>
 
 
-  <!-- Список уникальных предметов на лучах (в любом порядке) -->
-  <Offerings>
-    <Item type="HeartOfEarth" />
-    <Item type="TongueOfFlame" />
-    <Item type="TearOfSeas" />
-    <Item type="BreathOfWind" />
-    <Item type="AncientLoreTome" />
+<!-- Список уникальных предметов на лучах (requireChargedAnkh="true" требует заряженный Анк) -->
+  <Offerings requireChargedAnkh="true">
+    <Item type="BookOfTruth" />
+    <Item type="CandleOfLove" />
+    <Item type="BellOfCourage" />
+    <Item type="TripartiteKey" />
+    <Item type="AnkhPendant" />
   </Offerings>
 
-  <!-- Обязательный 6-й предмет в центре пентаграммы (оставь type="" если не нужен) -->
-  <CenterCatalyst type="" requireDecoded="true" />
+  <!-- Обязательный 6-й предмет на любой из 4 центральных клеток -->
+  <CenterCatalyst type="OrbOfTheMoons" />
 
   <!-- Результат ритуала: mode="Moongate" или mode="Champion" -->
-  <Reward mode="Moongate">
-    <Moongate x="5140" y="1761" z="0" map="Felucca" durationMinutes="2.0" />
-    <Champion type="AvatarTrial" />
-  </Reward>
+  <Reward mode="Champion">
+      <Moongate x="5140" y="1761" z="0" map="Felucca" durationMinutes="2.0" />
+      <Champion type="AvatarTrial" />
+    </Reward>
 </PentagramRitual>

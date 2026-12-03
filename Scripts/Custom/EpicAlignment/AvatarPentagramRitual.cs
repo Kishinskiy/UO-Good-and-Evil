@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Reflection;
 using System.Xml;
 using Server;
 using Server.Commands;
@@ -21,7 +22,7 @@ namespace Server.Custom.VirtueQuests
 		public static List<Point2D> PentagramPoints { get; private set; } = new List<Point2D>();
 		public static HashSet<Type> RequiredRelicTypes { get; private set; } = new HashSet<Type>();
 		public static Type CenterCatalystType { get; private set; }
-		public static bool RequireDecodedTome { get; private set; }
+		public static bool RequireChargedAnkh { get; private set; }
 
 		public static string RewardMode { get; private set; }
 		public static Point3D GateDestination { get; private set; }
@@ -40,17 +41,14 @@ namespace Server.Custom.VirtueQuests
 
 		private static string GetConfigPath()
 		{
-			// 1. Проверяем папку Data относительно текущей рабочей директории
 			string path = Path.Combine("Data", "AvatarPentagramRitual.xml");
 			if (File.Exists(path))
 				return Path.GetFullPath(path);
 
-			// 2. Проверяем относительно Core.BaseDirectory
 			path = Path.Combine(Core.BaseDirectory, "Data", "AvatarPentagramRitual.xml");
 			if (File.Exists(path))
 				return path;
 
-			// 3. Поднимаемся вверх (из bin/Debug/net10.0 в корень проекта ServUO)
 			DirectoryInfo dir = new DirectoryInfo(Core.BaseDirectory);
 			for (int i = 0; i < 4 && dir != null; i++)
 			{
@@ -116,7 +114,7 @@ namespace Server.Custom.VirtueQuests
 			}
 
 			XmlNode centerNode = root.SelectSingleNode("Center");
-			int cx = centerNode != null ? ReadAttrInt(centerNode, "x", 4594) : 4594;
+			int cx = centerNode != null ? ReadAttrInt(centerNode, "x", 4595) : 4595;
 			int cy = centerNode != null ? ReadAttrInt(centerNode, "y", 3574) : 3574;
 			int cz = centerNode != null ? ReadAttrInt(centerNode, "z", 75) : 75;
 
@@ -142,6 +140,9 @@ namespace Server.Custom.VirtueQuests
 			}
 
 			RequiredRelicTypes.Clear();
+			XmlNode offeringsNode = root.SelectSingleNode("Offerings");
+			RequireChargedAnkh = offeringsNode != null && ReadAttrBool(offeringsNode, "requireChargedAnkh", true);
+
 			XmlNodeList relicNodes = root.SelectNodes("Offerings/Item");
 			if (relicNodes != null)
 			{
@@ -170,7 +171,6 @@ namespace Server.Custom.VirtueQuests
 					if (CenterCatalystType == null)
 						Console.WriteLine($"[AvatarPentagramRitual] Внимание: тип катализатора '{catType}' не найден!");
 				}
-				RequireDecodedTome = ReadAttrBool(catNode, "requireDecoded", true);
 			}
 
 			XmlNode rewardNode = root.SelectSingleNode("Reward");
@@ -255,7 +255,14 @@ namespace Server.Custom.VirtueQuests
 					if (!item.Deleted && item.Movable)
 					{
 						string displayName = string.IsNullOrEmpty(item.Name) ? item.ItemData.Name : item.Name;
-						foundNames.Add($"{displayName} [Тип: {item.GetType().Name}]");
+						string statusTag = "";
+
+						if (item is AnkhPendant)
+						{
+							statusTag = IsAnkhCharged(item) ? " [ЗАРЯЖЕН]" : " [НЕ ЗАРЯЖЕН!]";
+						}
+
+						foundNames.Add($"{displayName}{statusTag} [Тип: {item.GetType().Name}]");
 					}
 				}
 				eable.Free();
@@ -298,14 +305,11 @@ namespace Server.Custom.VirtueQuests
 
 			if (!string.Equals(e.Speech.Trim(), RitualMantra, StringComparison.OrdinalIgnoreCase))
 				return;
-
 			e.Blocked = true;
-
-			List<Item> foundOfferings = CheckOfferingsUnordered(pm.Map);
-
+			List<Item> foundOfferings = CheckOfferingsUnordered(pm.Map, out string failReason);
 			if (foundOfferings == null)
 			{
-				pm.SendMessage(0x22, "Ритуал не завершен! Проверьте наличие всех священных реликвий на пентаграмме.");
+				pm.SendMessage(0x22, failReason ?? "Ритуал не завершен! Проверьте наличие всех священных реликвий на пентаграмме.");
 				pm.PlaySound(0x5C);
 				return;
 			}
@@ -316,29 +320,69 @@ namespace Server.Custom.VirtueQuests
 			}
 			ExecuteRitual(pm, pm.Map);
 		}
-		private static List<Item> CheckOfferingsUnordered(Map map)
+		private static bool IsAnkhCharged(Item item)
 		{
+			Type t = item.GetType();
+			string[] boolProps = { "IsFullyCharged", "IsCharged", "Charged", "FullCharge", "IsAwakened" };
+			foreach (string propName in boolProps)
+			{
+				PropertyInfo prop = t.GetProperty(propName, BindingFlags.Public | BindingFlags.Instance);
+				if (prop != null && prop.PropertyType == typeof(bool))
+				{
+					return (bool)prop.GetValue(item);
+				}
+			}
+			string[] intProps = { "Charges", "ChargeCount", "ChargedShrinesCount", "ShrineCharges" };
+			foreach (string propName in intProps)
+			{
+				PropertyInfo prop = t.GetProperty(propName, BindingFlags.Public | BindingFlags.Instance);
+				if (prop != null && prop.PropertyType == typeof(int))
+				{
+					return (int)prop.GetValue(item) >= 8;
+				}
+			}
+			PropertyInfo shrinesProp = t.GetProperty("ChargedShrines", BindingFlags.Public | BindingFlags.Instance)
+			?? t.GetProperty("Shrines", BindingFlags.Public | BindingFlags.Instance);
+			if (shrinesProp != null && shrinesProp.PropertyType.IsEnum)
+			{
+				int val = Convert.ToInt32(shrinesProp.GetValue(item));
+				return val == Convert.ToInt32(ActivatedShrines.All);
+			}
+			return true;
+		}
+		private static List<Item> CheckOfferingsUnordered(Map map, out string failReason)
+		{
+			failReason = null;
 			if (PentagramPoints.Count == 0 || RequiredRelicTypes.Count == 0)
 				return null;
 			HashSet<Type> remainingTypes = new HashSet<Type>(RequiredRelicTypes);
 			List<Item> collected = new List<Item>();
-
 			for (int i = 0; i < PentagramPoints.Count; i++)
 			{
 				Point3D pointLoc = GetRayLocation(i);
 				Item matchedItem = null;
+				bool foundUnchargedAnkh = false;
 				IPooledEnumerable eable = map.GetItemsInRange(pointLoc, SearchRadius);
 				foreach (Item item in eable)
 				{
 					if (!item.Deleted && item.Movable && remainingTypes.Contains(item.GetType()))
 					{
+						if (RequireChargedAnkh && item is AnkhPendant && !IsAnkhCharged(item))
+						{
+							foundUnchargedAnkh = true;
+							continue;
+						}
 						matchedItem = item;
 						break;
 					}
 				}
 				eable.Free();
 				if (matchedItem == null)
+				{
+					if (foundUnchargedAnkh)
+						failReason = "Анк Аватара на луче пентаграммы не заряжен! Обойдите все 8 алтарей добродетелей, чтобы напитать его силой.";
 					return null;
+				}
 				remainingTypes.Remove(matchedItem.GetType());
 				collected.Add(matchedItem);
 			}
@@ -354,8 +398,6 @@ namespace Server.Custom.VirtueQuests
 					{
 						if (!item.Deleted && item.Movable && item.GetType() == CenterCatalystType)
 						{
-							if (RequireDecodedTome && item is AncientLoreTome tome && !tome.IsDecoded)
-								continue;
 							centerItem = item;
 							break;
 						}
@@ -365,51 +407,56 @@ namespace Server.Custom.VirtueQuests
 						break;
 				}
 				if (centerItem == null)
+				{
+					failReason = "В центре пентаграммы отсутствует Лунный Шар Аватара!";
 					return null;
+				}
 				collected.Add(centerItem);
 			}
 			return collected;
 		}
 		private static void ExecuteRitual(PlayerMobile pm, Map map)
 		{
-			Effects.PlaySound(PentagramCenter, map, 0x207);
-			Effects.SendLocationEffect(PentagramCenter, map, 0x3728, 13, 1, 1153, 0);
+			Point3D spawnLoc = new Point3D(PentagramCenter.X + 1, PentagramCenter.Y + 1, PentagramCenter.Z);
+
+			Effects.PlaySound(spawnLoc, map, 0x207);
+			Effects.SendLocationEffect(spawnLoc, map, 0x3728, 13, 1, 1153, 0);
+
 			if (string.Equals(RewardMode, "Champion", StringComparison.OrdinalIgnoreCase))
 			{
-				pm.SendMessage(0x58, "Древняя пентаграмма содрогается! Алтарь испытания пробужден!");
-				ChampionSpawn existingSpawn = null;
-				IPooledEnumerable eable = map.GetItemsInRange(PentagramCenter, 3);
+				// Если карма отрицательная — призываем испытание Мондейна (SeraphimGuardian), если положительная — AvatarTrial (DarkLord)
+				bool isDark = pm.Karma < 0;
+				ChampionSpawnType trialType = isDark ? ChampionSpawnType.MondainTrial : ChampionSpawnType.AvatarTrial;
+
+				pm.SendMessage(0x58, isDark
+					? "Небеса разверзлись над пентаграммой! Силы Света явились покарать вас!"
+					: "В центре пентаграммы открылся багровый разлом! Легионы Тьмы устремились в мир!");
+
+				// Удаляем старые неактивные врата, если они остались
+				IPooledEnumerable eable = map.GetItemsInRange(spawnLoc, 3);
+				List<Item> toDelete = new List<Item>();
 				foreach (Item item in eable)
 				{
-					if (item is ChampionSpawn cs)
-					{
-						existingSpawn = cs;
-						break;
-					}
+					if (item is ChampionGateSpawn)
+						toDelete.Add(item);
 				}
 				eable.Free();
-				if (existingSpawn != null)
-				{
-					existingSpawn.Type = ChampionType;
-					existingSpawn.Active = true;
-				}
-				else
-				{
-					ChampionSpawn spawn = new ChampionSpawn();
-					spawn.Type = ChampionType;
-					spawn.MoveToWorld(PentagramCenter, map);
-					spawn.Active = true;
-				}
+
+				foreach (Item oldGate in toDelete)
+					oldGate.Delete();
+
+				ChampionGateSpawn gateSpawn = new ChampionGateSpawn(trialType, isDark);
+				gateSpawn.MoveToWorld(spawnLoc, map);
 			}
 			else
 			{
 				pm.SendMessage(0x58, "Древняя пентаграмма вспыхивает ослепительным светом! Портал открыт!");
 				TemporaryRitualGate gate = new TemporaryRitualGate(
-				GateDestination,
-				GateDestMap,
-				TimeSpan.FromMinutes(GateDurationMinutes)
+					GateDestination,
+					GateDestMap,
+					TimeSpan.FromMinutes(GateDurationMinutes)
 				);
-				gate.MoveToWorld(PentagramCenter, map);
+				gate.MoveToWorld(spawnLoc, map);
 			}
 		}
 		#region XML Helpers
@@ -418,26 +465,31 @@ namespace Server.Custom.VirtueQuests
 			XmlNode node = parent.SelectSingleNode(tag);
 			return node != null && !string.IsNullOrWhiteSpace(node.InnerText) ? node.InnerText.Trim() : def;
 		}
+
 		private static int ReadInt(XmlNode parent, string tag, int def)
 		{
 			XmlNode node = parent.SelectSingleNode(tag);
 			return node != null && int.TryParse(node.InnerText.Trim(), out int val) ? val : def;
 		}
+
 		private static string ReadAttrString(XmlNode node, string attr, string def)
 		{
 			string val = node.Attributes?[attr]?.Value;
 			return !string.IsNullOrWhiteSpace(val) ? val.Trim() : def;
 		}
+
 		private static int ReadAttrInt(XmlNode node, string attr, int def)
 		{
 			string val = node.Attributes?[attr]?.Value;
 			return !string.IsNullOrWhiteSpace(val) && int.TryParse(val.Trim(), out int res) ? res : def;
 		}
+
 		private static double ReadAttrDouble(XmlNode node, string attr, double def)
 		{
 			string val = node.Attributes?[attr]?.Value;
 			return !string.IsNullOrWhiteSpace(val) && double.TryParse(val.Trim(), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out double res) ? res : def;
 		}
+
 		private static bool ReadAttrBool(XmlNode node, string attr, bool def)
 		{
 			string val = node.Attributes?[attr]?.Value;
@@ -447,6 +499,7 @@ namespace Server.Custom.VirtueQuests
 		public class TemporaryRitualGate : Moongate
 		{
 			private Timer m_DeleteTimer;
+
 			public TemporaryRitualGate(Point3D target, Map targetMap, TimeSpan duration) : base(target, targetMap)
 			{
 				Name = "Портал Древнего Ритуала";
@@ -458,19 +511,105 @@ namespace Server.Custom.VirtueQuests
 						Delete();
 				});
 			}
+
 			public TemporaryRitualGate(Serial serial) : base(serial)
 			{
 			}
+
 			public override void Serialize(GenericWriter writer)
 			{
 				base.Serialize(writer);
 				writer.Write(0);
 			}
+
 			public override void Deserialize(GenericReader reader)
 			{
 				base.Deserialize(reader);
 				int version = reader.ReadInt();
 				Delete();
+			}
+		}
+
+		public class ChampionGateSpawn : ChampionSpawn
+		{
+			private Timer m_CleanupTimer;
+
+			[Constructable]
+			public ChampionGateSpawn(ChampionSpawnType type, bool isDarkSide)
+			{
+				Type = type;
+				Name = isDarkSide ? "Врата Небесного Суда" : "Разлом Стигийской Бездны";
+
+				// Внешний вид активного Moongate вместо каменного алтаря
+				ItemID = 0xF6C;
+				Hue = isDarkSide ? 1153 : 1157;
+				Light = LightType.Circle300;
+				Movable = false;
+
+				Kills = 0;
+				Active = true;
+
+				m_CleanupTimer = Timer.DelayCall(TimeSpan.FromSeconds(10.0), TimeSpan.FromSeconds(5.0), CheckCompletion);
+			}
+
+			public ChampionGateSpawn(Serial serial) : base(serial)
+			{
+			}
+
+			private void CheckCompletion()
+			{
+				if (Deleted)
+				{
+					m_CleanupTimer?.Stop();
+					return;
+				}
+
+				if (!Active)
+				{
+					m_CleanupTimer?.Stop();
+					Effects.SendLocationEffect(Location, Map, 0x3728, 13, 1, Hue, 0);
+					Effects.PlaySound(Location, Map, 0x1FE);
+
+					Timer.DelayCall(TimeSpan.FromSeconds(15.0), () =>
+					{
+						if (!Deleted)
+							Delete();
+					});
+				}
+			}
+
+			public override void OnDoubleClick(Mobile from)
+			{
+				if (!from.InRange(GetWorldLocation(), 4))
+				{
+					from.SendLocalizedMessage(500446);
+					return;
+				}
+
+				if (Active)
+				{
+					from.SendMessage(Hue, $"Из разлома вырываются полчища врагов! Уровень натиска: {Level + 1} из 4.");
+				}
+			}
+
+			public override void OnAfterDelete()
+			{
+				base.OnAfterDelete();
+				m_CleanupTimer?.Stop();
+			}
+
+			public override void Serialize(GenericWriter writer)
+			{
+				base.Serialize(writer);
+				writer.Write(0);
+			}
+
+			public override void Deserialize(GenericReader reader)
+			{
+				base.Deserialize(reader);
+				int version = reader.ReadInt();
+
+				m_CleanupTimer = Timer.DelayCall(TimeSpan.FromSeconds(5.0), TimeSpan.FromSeconds(5.0), CheckCompletion);
 			}
 		}
 	}
