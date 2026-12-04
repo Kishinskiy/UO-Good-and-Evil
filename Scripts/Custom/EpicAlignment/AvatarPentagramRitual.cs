@@ -500,7 +500,7 @@ namespace Server.Custom.VirtueQuests
 			if (string.Equals(RewardMode, "Champion", StringComparison.OrdinalIgnoreCase))
 			{
 				bool isDark = pm.Karma < 0;
-				ChampionSpawnType trialType = isDark ? ChampionSpawnType.MondainTrial : ChampionSpawnType.AvatarTrial;
+				ChampionSpawnType trialType = isDark ? ChampionSpawnType.AvatarTrial : ChampionSpawnType.AvatarTrial;
 
 				pm.SendMessage(0x58, isDark
 					? "Земля содрогается! Небеса разверзлись над пентаграммой — Силы Света явились покарать вас!"

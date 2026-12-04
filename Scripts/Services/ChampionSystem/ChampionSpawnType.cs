@@ -19,7 +19,6 @@ namespace Server.Engines.CannedEvil
         DragonTurtle,
         Khaldun,
         AvatarTrial,
-        MondainTrial
     }
 
     public class ChampionSpawnInfo
@@ -138,27 +137,11 @@ namespace Server.Engines.CannedEvil
 
             new ChampionSpawnInfo("Avatar Trial", typeof(DarkLord), new string[] { "Искра", "Пламя", "Аватар" }, new Type[][]
             {
-	            // Волна 1: Первые прихвостни Скверны
-	            new Type[] { typeof(GreaterMongbat), typeof(Imp) },
-	            // Волна 2: Тёмные горгульи и гарпии
-	            new Type[] { typeof(Gargoyle), typeof(Harpy) },
-	            // Волна 3: Проклятые мертвецы и лорды личей
-	            new Type[] { typeof(Lich), typeof(BoneKnight) },
-	            // Волна 4: Высшие демоны и суккубы
-	            new Type[] { typeof(Daemon), typeof(Succubus) }
-            }),
-
-            new ChampionSpawnInfo("Mondain Trial", typeof(SeraphimGuardian), new string[] { "Святость", "Праведность", "Мондейн" }, new Type[][]
-            {
-	            // Волна 1: Монахи, послушники и святые огоньки
-	            new Type[] { typeof(Pixie), typeof(Wisp) },
-	            // Волна 2: Храмовники, кавалерия и воины орденов
-	            new Type[] { typeof(Paladin), typeof(Centaur) },
-	            // Волна 3: Призванные небесные защитники и кирины
-	            new Type[] { typeof(Kirin), typeof(Unicorn) },
-	            // Волна 4: Высшие Архангелы (Единороги/Ангелы в зависимости от сборки, заменим на Серебряных Серпентов и Серых магов)
-	            new Type[]{ typeof( EtherealWarrior ), typeof( SerpentineDragon ) }
-            }),
+	            new Type[] { typeof(Daemon), typeof(ChaosDaemon) },
+	            new Type[] { typeof(Gargoyle), typeof(ArcaneDaemon) },
+	            new Type[] { typeof(PitFiend), typeof(Moloch) },
+	            new Type[] { typeof(ArchDaemon), typeof(AbyssalAbomination) }
+            })
         };
 
         public static ChampionSpawnInfo GetInfo(ChampionSpawnType type)
