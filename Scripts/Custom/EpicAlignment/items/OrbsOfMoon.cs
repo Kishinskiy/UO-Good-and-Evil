@@ -4,6 +4,7 @@ using Server;
 using Server.ContextMenus;
 using Server.Items;
 using Server.Mobiles;
+using Server.Network;
 using Server.Targeting;
 
 namespace Server.Custom.VirtueQuests
@@ -12,6 +13,7 @@ namespace Server.Custom.VirtueQuests
 	public class OrbOfTheMoons : Item
 	{
 		private int m_Charges;
+		private bool m_IsCasting; // Защита от спама во время чтения заклинания
 		private const int MaxCharges = 5; // Максимальное количество зарядов
 
 		[CommandProperty(AccessLevel.GameMaster)]
@@ -38,7 +40,23 @@ namespace Server.Custom.VirtueQuests
 
 		public OrbOfTheMoons(Serial serial) : base(serial) { }
 
-		// Добавляем пункт "Activate" в контекстное меню при одиночном клике
+		public void UpdateVisuals()
+		{
+			if (m_Charges > 0)
+			{
+				ItemID = 0x0E2D; // Анимированный сияющий шар (или оставьте 0x0E2E, если нужна прежняя форма)
+				Hue = 0;      // Яркое мистическое лунное сияние
+				Light = LightType.Circle225;
+			}
+			else
+			{
+				ItemID = 0x0E2E; // Обычный тусклый шар
+				Hue = 902;       // Серый цвет разряженного камня
+				Light = LightType.Empty;
+			}
+		}
+
+		// Добавляем пункт "Moongate" (1023948) в контекстное меню при одиночном клике
 		public override void GetContextMenuEntries(Mobile from, List<ContextMenuEntry> list)
 		{
 			base.GetContextMenuEntries(from, list);
@@ -54,14 +72,14 @@ namespace Server.Custom.VirtueQuests
 			private readonly Mobile m_From;
 			private readonly OrbOfTheMoons m_Orb;
 
-			// 3006114 — стандартный cliloc для слова "Activate"
-			public ActivateOrbEntry(Mobile from, OrbOfTheMoons orb) : base(3006114, 2)
+			// 1023948 — клилок для слова "Moongate"
+			public ActivateOrbEntry(Mobile from, OrbOfTheMoons orb) : base(1023948, 2)
 			{
 				m_From = from;
 				m_Orb = orb;
 
-				// Делаем пункт неактивным (серым), если зарядов 0
-				Enabled = orb != null && !orb.Deleted && orb.Charges > 0;
+				// Делаем пункт неактивным (серым), если зарядов 0 или уже идёт активация
+				Enabled = orb != null && !orb.Deleted && orb.Charges > 0 && !orb.m_IsCasting;
 			}
 
 			public override void OnClick()
@@ -79,12 +97,18 @@ namespace Server.Custom.VirtueQuests
 			}
 		}
 
-		// Логика создания Лунных врат перед игроком
+		// Логика чтения заклинания и создания Лунных врат перед игроком
 		public void ActivateMoongate(Mobile from)
 		{
+			if (m_IsCasting)
+			{
+				from.SendMessage(33, "Вы уже призываете Лунные врата.");
+				return;
+			}
+
 			if (m_Charges <= 0)
 			{
-				from.SendMessage(33, "Лунный шар разряжен. Для зарядки встаньте рядом с SoulForge и используйте Kotl Power Core.");
+				from.SendMessage(33, "Лунный шар разряжен.");
 				return;
 			}
 
@@ -105,16 +129,55 @@ namespace Server.Custom.VirtueQuests
 				return;
 			}
 
-			// Тратим 1 заряд
-			Charges--;
+			// Блокируем повторное нажатие на время каста
+			m_IsCasting = true;
 
-			// Создаём стандартные общественные лунные врата (PublicMoongate) на 30 секунд
-			TemporaryAvatarMoongate gate = new TemporaryAvatarMoongate(TimeSpan.FromSeconds(30));
-			gate.MoveToWorld(gateLoc, from.Map);
+			// 1. Персонаж произносит мантру Gate Travel
+			from.PublicOverheadMessage(MessageType.Spell, 0x3B2, false, "Vas Rel Por");
 
-			from.SendMessage(1154, $"Лунный шар вспыхивает, открывая врата! Осталось зарядов: {m_Charges}/{MaxCharges}.");
-			from.PlaySound(0x20E);
-			Effects.SendLocationParticles(EffectItem.Create(gateLoc, from.Map, EffectItem.DefaultDuration), 0x376A, 9, 32, 5008);
+			// 2. Анимация чтения заклинания (работает пешком и верхом)
+			from.Animate(263, 7, 1, true, false, 0);
+
+			// 3. Эффект свечения вокруг рук/персонажа во время каста
+			from.FixedParticles(0x373A, 10, 15, 5018, EffectLayer.Waist);
+			from.PlaySound(0x1E9); // Звук начала магического каста
+
+			// 4. Открываем врата через 1.5 секунды после завершения анимации
+			Timer.DelayCall(TimeSpan.FromSeconds(1.5), () =>
+			{
+				m_IsCasting = false;
+
+				if (Deleted || from == null || !from.Alive || from.Map == null || from.Map == Map.Internal)
+					return;
+
+				if (m_Charges <= 0)
+					return;
+
+				// Повторно проверяем место перед игроком (если он повернулся или отошёл)
+				int targetX = from.X;
+				int targetY = from.Y;
+				Movement.Movement.Offset(from.Direction, ref targetX, ref targetY);
+				int targetZ = from.Map.GetAverageZ(targetX, targetY);
+				Point3D finalLoc = new Point3D(targetX, targetY, targetZ);
+
+				if (!from.Map.CanFit(finalLoc, 16, false, false))
+				{
+					from.SendMessage(33, "Заклинание сорвалось: перед вами нет свободного места.");
+					from.PlaySound(0x5C); // Звук срыва заклинания (fizzle)
+					return;
+				}
+
+				// Тратим 1 заряд
+				Charges--;
+
+				// Создаём временные лунные врата на 30 секунд
+				TemporaryAvatarMoongate gate = new TemporaryAvatarMoongate(TimeSpan.FromSeconds(30));
+				gate.MoveToWorld(finalLoc, from.Map);
+
+				from.SendMessage(1154, $"Лунный шар вспыхивает, открывая врата! Осталось зарядов: {m_Charges}/{MaxCharges}.");
+				from.PlaySound(0x20E); // Звук открытия Gate Travel
+				Effects.SendLocationParticles(EffectItem.Create(finalLoc, from.Map, EffectItem.DefaultDuration), 0x376A, 9, 32, 5008);
+			});
 		}
 
 		public override void OnDoubleClick(Mobile from)
@@ -149,7 +212,6 @@ namespace Server.Custom.VirtueQuests
 			list.Add(1060658, "Заряды\t{0}/{1}", m_Charges, MaxCharges);
 		}
 
-		// Проверка наличия SoulForge в радиусе range тайлов от игрока
 		public static bool IsNearSoulForge(Mobile from, int range)
 		{
 			if (from == null || from.Map == null || from.Map == Map.Internal)
@@ -287,7 +349,7 @@ namespace Server.Custom.VirtueQuests
 		{
 			base.Deserialize(reader);
 			int version = reader.ReadInt();
-			Delete(); // Удаляем временные врата при рестарте сервера
+			Delete();
 		}
 	}
 }
