@@ -368,7 +368,17 @@ namespace Server.Engines.Despise
 
                             m_Orb.Pet.SetControlMaster(from);
                             m_Orb.Pet.ControlTarget = from;
-                            m_Orb.Pet.ControlOrder = OrderType.Follow;
+							m_Orb.Pet.ControlOrder = OrderType.Follow;
+
+       						// Бонус для соло-игры: увеличиваем ХП в 3 раза и поднимаем резисты
+                            m_Orb.Pet.HitsMaxSeed *= 3;
+                            m_Orb.Pet.Hits = m_Orb.Pet.HitsMax;
+                            m_Orb.Pet.SetResistance(ResistanceType.Physical, 70);
+                            m_Orb.Pet.SetResistance(ResistanceType.Fire, 70);
+                            m_Orb.Pet.SetResistance(ResistanceType.Cold, 70);
+                            m_Orb.Pet.SetResistance(ResistanceType.Poison, 70);
+                            m_Orb.Pet.SetResistance(ResistanceType.Energy, 70);
+
 
                             from.SendLocalizedMessage(1153276); // Your Wisp Orb takes control of the creature!
                             m_Orb.Pet.PublicOverheadMessage(MessageType.Regular, 0x3B2, 1153295, from.Name); // * This creature is now under the control of ~1_NAME~ *
@@ -443,8 +453,20 @@ namespace Server.Engines.Despise
                 Anchor = m;
                 from.SendLocalizedMessage(1153280, m == m_Owner ? "You!" : m.Name + ".");
 
-                m_Pet.ControlTarget = m;
-                m_Pet.ControlOrder = OrderType.Follow;
+                // Если цель — не сам владелец, приказываем жестко атаковать её
+                if (m != m_Owner)
+                {
+                    m_Pet.ControlTarget = m;
+                    m_Pet.ControlOrder = OrderType.Attack;
+                    m_Pet.Combatant = m;
+                    m_Pet.FocusMob = m;
+                }
+                else
+                {
+                    m_Pet.ControlTarget = m;
+                    m_Pet.ControlOrder = OrderType.Follow;
+                    m_Pet.Combatant = null;
+                }
             }
 
             if (p is Item)
@@ -464,6 +486,7 @@ namespace Server.Engines.Despise
                 m_Pet.ControlOrder = OrderType.Follow;
             }
         }
+
 
         private int GetAlignment()
         {
