@@ -123,11 +123,65 @@ namespace Server.Mobiles
 		}
 
 		// ВОТ ЭТОТ БЛОК ПЕРЕХВАТЫВАЕТ СМЕРТЬ БОССА
-		public override void OnDeath(Container c)
-		{
-			EpicAvatarRewardSystem.OnChampionDefeated(this, false);
-			base.OnDeath(c);
-		}
+		[CommandProperty(AccessLevel.GameMaster)]
+        public PlayerMobile Initiator { get; set; }
+		
+        public override void OnDeath(Container c)
+        {
+            PlayerMobile winner = DetermineWinner();
+		
+            if (winner != null)
+            {
+                Item trophy = new EssenceOfAbyssLord();
+		
+                if (winner.Backpack != null && winner.AddToBackpack(trophy))
+                {
+                    winner.SendMessage(0x35, $"[Испытание] В ваш рюкзак помещен трофей: {trophy.Name}! Отнесите его Гильдмастеру в Moonglow.");
+                }
+                else
+                {
+                    trophy.MoveToWorld(winner.Location, winner.Map);
+                    winner.SendMessage(0x22, $"В рюкзаке не хватило места! Трофей [{trophy.Name}] упал к вашим ногам.");
+                }
+		
+                winner.PlaySound(0x5B5);
+            }
+		
+            // Убираем прямой вызов EpicAvatarRewardSystem.OnChampionDefeated,
+            // так как теперь статус Аватара выдает Гильдмастер в Moonglow!
+            base.OnDeath(c);
+        }
+		
+        private PlayerMobile DetermineWinner()
+        {
+            List<DamageStore> rights = GetLootingRights();
+            PlayerMobile topDamager = null;
+            int maxDamage = -1;
+		
+            foreach (DamageStore store in rights)
+            {
+                PlayerMobile pm = store.m_Mobile as PlayerMobile;
+		
+                // Если урон нанес питомец или саммон — засчитываем хозяину
+                if (pm == null && store.m_Mobile is BaseCreature bc)
+                    pm = (bc.ControlMaster ?? bc.SummonMaster) as PlayerMobile;
+		
+                if (pm == null || pm.Deleted)
+                    continue;
+		
+                // Если инициатор ритуала участвовал в бою и нанес урон — отдаем приоритет ему
+                if (Initiator != null && pm == Initiator && store.m_Damage > 0)
+                    return Initiator;
+		
+                if (store.m_Damage > maxDamage)
+                {
+                    maxDamage = store.m_Damage;
+                    topDamager = pm;
+                }
+            }
+		
+            return topDamager;
+        }
 
 		public override bool AlwaysMurderer => true;
 		public override bool BardImmune => true;
