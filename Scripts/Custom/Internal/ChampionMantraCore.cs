@@ -39,39 +39,6 @@ namespace Server.Engines.CannedEvil
 						continue;
 					}
 
-					if (spawn.Type == ChampionSpawnType.AvatarTrial || spawn.Type == ChampionSpawnType.MondainTrial)
-					{
-						// 1. Сначала проверяем активацию всех 8 алтарей (ДО удаления реликвий!)
-						if (pm.Shrines != ActivatedShrines.All)
-						{
-							int count = KarmaVirtueManager.GetTotalActivatedShrinesCount(pm);
-							pm.SendMessage(0x22, $"Необходимо активировать все 8 алтарей добродетели (сейчас активировано: {count} из 8).");
-							continue;
-						}
-
-						// 2. Проверяем сторону (Свет или Тьма)
-						bool isDarkPath = pm.Karma < 0;
-
-						if (spawn.Type == ChampionSpawnType.AvatarTrial && isDarkPath)
-						{
-							pm.SendMessage(0x22, "Ваша душа осквернена Тьмой! Испытание Аватара доступно только идущим Путем Просветления (положительная карма).");
-							continue;
-						}
-
-						if (spawn.Type == ChampionSpawnType.MondainTrial && !isDarkPath)
-						{
-							pm.SendMessage(0x22, "В вас слишком много Света! Испытание Мондейна покорится лишь адепту Тьмы (отрицательная карма).");
-							continue;
-						}
-
-						// 3. Только когда все условия выполнены — забираем 4 реликвии Пагана
-						if (!ConsumeElementalRelics(pm))
-						{
-							pm.SendMessage(0x22, "Для пробуждения этого алтаря в вашем рюкзаке должны находиться все 4 Реликвии Пагана (Земли, Огня, Воды и Воздуха)!");
-							continue;
-						}
-					}
-
 					spawn.Active = true;
 
 					pm.PlaySound(0x243);
@@ -169,9 +136,7 @@ namespace Server.Engines.CannedEvil
 				case ChampionSpawnType.AvatarTrial:
 					hint = "Алтарь сияет чистым светом Добродетелей, ожидая достойного Аватара...";
 					break;
-				case ChampionSpawnType.MondainTrial:
-					hint = "В глубине камня клубится первородная Тьма, зовущая наследника Мондейна...";
-					break;
+				
 				default:
 					hint = "Древний алтарь безмолвствует, ожидая нужных слов силы...";
 					break;
@@ -199,7 +164,6 @@ namespace Server.Engines.CannedEvil
 				case ChampionSpawnType.DragonTurtle: return "vas ort flam";
 				case ChampionSpawnType.Khaldun: return "in nox";
 				case ChampionSpawnType.AvatarTrial: return "in vas mani";
-				case ChampionSpawnType.MondainTrial: return "vas kal corp";
 				default: return null;
 			}
 		}
