@@ -10,7 +10,7 @@ namespace Server.Items
         {
             Weight = 1.0;
             Hue = 1123;
-            Movable = false;
+            Movable = true;
         }
 
         public TripartiteKey(Serial serial)

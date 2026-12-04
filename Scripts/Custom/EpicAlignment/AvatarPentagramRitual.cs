@@ -37,6 +37,7 @@ namespace Server.Custom.VirtueQuests
 
 			CommandSystem.Register("CheckPentagram", AccessLevel.GameMaster, OnCheckPentagramCommand);
 			CommandSystem.Register("ReloadPentagram", AccessLevel.GameMaster, OnReloadPentagramCommand);
+			CommandSystem.Register("TestRitual", AccessLevel.GameMaster, OnTestRitualCommand);
 		}
 
 		private static string GetConfigPath()
@@ -60,6 +61,18 @@ namespace Server.Custom.VirtueQuests
 			}
 
 			return Path.Combine(Core.BaseDirectory, "Data", "AvatarPentagramRitual.xml");
+		}
+
+		[Usage("TestRitual")]
+		[Description("Мгновенно запускает финальную стадию ритуала пентаграммы без траты реликвий.")]
+		private static void OnTestRitualCommand(CommandEventArgs e)
+		{
+			PlayerMobile pm = e.Mobile as PlayerMobile;
+			if (pm == null || pm.Map == null || pm.Map == Map.Internal)
+				return;
+
+			pm.SendMessage(0x58, "Принудительный запуск ритуала пентаграммы...");
+			ExecuteRitual(pm, pm.Map);
 		}
 
 		[Usage("ReloadPentagram")]
@@ -506,8 +519,10 @@ namespace Server.Custom.VirtueQuests
 				foreach (Item oldGate in toDelete)
 					oldGate.Delete();
 
+				Point3D champLoc = new Point3D(spawnLoc.X, spawnLoc.Y, spawnLoc.Z + 20);
 				ChampionGateSpawn gateSpawn = new ChampionGateSpawn(trialType, isDark);
-				gateSpawn.MoveToWorld(spawnLoc, map);
+				gateSpawn.MoveToWorld(champLoc, map);
+
 			}
 			else
 			{
@@ -610,6 +625,7 @@ namespace Server.Custom.VirtueQuests
 				Kills = 0;
 				Active = true;
 
+			
 				m_CleanupTimer = Timer.DelayCall(TimeSpan.FromSeconds(10.0), TimeSpan.FromSeconds(5.0), CheckCompletion);
 			}
 
@@ -617,6 +633,7 @@ namespace Server.Custom.VirtueQuests
 			{
 			}
 
+			
 			private void CheckCompletion()
 			{
 				if (Deleted)
