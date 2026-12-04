@@ -135,7 +135,6 @@ namespace Server.Mobiles
         // Перехват смерти босса: запускаем выдачу статуса Владыки Тьмы (EpicEvil)
         public override void OnDeath(Container c)
         {
-            EpicAvatarRewardSystem.OnChampionDefeated(this, true);
             base.OnDeath(c);
         }
 
