@@ -41,7 +41,7 @@ namespace Server.Custom.KarmaVirtueSystem
         public static readonly ShrineData[] Shrines = new ShrineData[]
         {
             new ShrineData(0, VirtueName.Valor,        "RA",   2491, 3930, Map.Felucca, "Jhelom",     "Destard"),
-            new ShrineData(1, VirtueName.Spirituality, "OM",   1605, 2489, Map.Felucca, "Skara Brae", "Misc Dungeons"),
+            new ShrineData(1, VirtueName.Spirituality, "OM",   1595, 2490, Map.Felucca, "Skara Brae", "Misc Dungeons"),
             new ShrineData(2, VirtueName.Honor,        "SUMM", 1726, 3527, Map.Felucca, "Trinsic",    "Shame"),
             new ShrineData(3, VirtueName.Sacrifice,    "CAH",  3354, 289,  Map.Felucca, "Minoc",      "Covetous"),
             new ShrineData(4, VirtueName.Justice,      "BEH",  1300, 633,  Map.Felucca, "Yew",        "Wrong"),

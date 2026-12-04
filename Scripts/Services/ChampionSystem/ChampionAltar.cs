@@ -2,59 +2,73 @@ using Server.Items;
 
 namespace Server.Engines.CannedEvil
 {
-    public class ChampionAltar : PentagramAddon
-    {
-        private ChampionSpawn m_Spawn;
-        public ChampionAltar(ChampionSpawn spawn)
-        {
-            m_Spawn = spawn;
-            Hue = 0x455;
-        }
+	public class ChampionAltar : PentagramAddon
+	{
+		private ChampionSpawn m_Spawn;
+		public ChampionAltar(ChampionSpawn spawn)
+		{
+			m_Spawn = spawn;
+			Hue = 0x455;
+		}
 
-        public ChampionAltar(Serial serial)
-            : base(serial)
-        {
-        }
+		public ChampionAltar(Serial serial)
+			: base(serial)
+		{
+		}
 
-        public override void OnAfterDelete()
-        {
-            base.OnAfterDelete();
+		public override void OnAfterDelete()
+		{
+			base.OnAfterDelete();
 
-            if (m_Spawn != null)
-                m_Spawn.Delete();
-        }
+			if (m_Spawn != null)
+				m_Spawn.Delete();
+		}
 
-        public override void Serialize(GenericWriter writer)
-        {
-            base.Serialize(writer);
+		public override void OnDoubleClick(Mobile from)
+		{
+			if (!from.InRange(GetWorldLocation(), 3))
+			{
+				from.SendLocalizedMessage(500446); // That is too far away.
+				return;
+			}
 
-            writer.Write(0); // version
+			if (m_Spawn != null && !m_Spawn.Deleted)
+			{
+				ChampionMantraCore.SendAltarHint(from, m_Spawn);
+			}
+		}
 
-            writer.Write(m_Spawn);
-        }
+		public override void Serialize(GenericWriter writer)
+		{
+			base.Serialize(writer);
 
-        public override void Deserialize(GenericReader reader)
-        {
-            base.Deserialize(reader);
+			writer.Write(0); // version
 
-            int version = reader.ReadInt();
+			writer.Write(m_Spawn);
+		}
 
-            switch (version)
-            {
-                case 0:
-                    {
-                        m_Spawn = reader.ReadItem() as ChampionSpawn;
+		public override void Deserialize(GenericReader reader)
+		{
+			base.Deserialize(reader);
 
-                        if (m_Spawn == null)
-                            Delete();
-                        else if (!m_Spawn.Active)
-                            Hue = 0x455;
-                        else
-                            Hue = 0;
+			int version = reader.ReadInt();
 
-                        break;
-                    }
-            }
-        }
-    }
+			switch (version)
+			{
+				case 0:
+				{
+					m_Spawn = reader.ReadItem() as ChampionSpawn;
+
+					if (m_Spawn == null)
+						Delete();
+					else if (!m_Spawn.Active)
+						Hue = 0x455;
+					else
+						Hue = 0;
+
+					break;
+				}
+			}
+		}
+	}
 }
