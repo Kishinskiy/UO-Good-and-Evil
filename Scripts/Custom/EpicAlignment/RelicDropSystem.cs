@@ -17,14 +17,6 @@ namespace Server.Custom.VirtueQuests
 		public static double ChampionBossDropChanceFelucca = 0.50; // 50% в Felucca
 		public static double ChampionBossDropChanceOther = 0.25;   // 25% в Trammel/других мирах
 
-		// Шанс выпадения Лунного Шара (OrbOfTheMoons) с Paragon-монстров в Felucca
-		public static double ParagonMoonOrbChanceFelucca = 0.03;   // 3% с любого Парагона в Felucca
-
-		// Шанс появления Ключа Трех Частей (KeyOfThreeParts) в сундуках карт сокровищ (Lvl 5-6 в Felucca)
-		public static double TreasureChestKeyChanceFelucca = 0.20; // 20% в сундуках 5-6 уровня
-
-		// Храним Serial уже проверенных сундуков, чтобы не проверять один сундук дважды
-		private static readonly ArrayList m_ProcessedChests = new ArrayList();
 
 		public static void Initialize()
 		{
