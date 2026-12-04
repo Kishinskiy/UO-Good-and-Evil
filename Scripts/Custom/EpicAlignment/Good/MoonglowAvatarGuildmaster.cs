@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using Server;
 using Server.Engines.Quests;
 using Server.Items;
@@ -7,33 +6,33 @@ using Server.Mobiles;
 
 namespace Server.Custom.EpicAlignment
 {
+    // =========================================================================
+    // 📜 ЭТАП 2 ЦЕПОЧКИ: ПОИСК ТАЙНОГО СЛОВА И ВОЗНЕСЕНИЕ
+    // =========================================================================
     public class AvatarAscensionQuest : BaseQuest
     {
-        public override object Title => "Путь Вознесения: Тайна Света и Сердце Бездны";
+        // Делаем квест частью цепочки (он не выдается просто так без первого этапа)
+        public override QuestChain ChainID => QuestChain.None;
+
+        public override object Title => "Обряд Вознесения: Забытое Слово";
 
         public override object Description =>
-            "Чтобы принять силу Аватара Света, одной лишь доблести в бою недостаточно.<br><br>" +
-            "Во-первых, отправляйся в Великую Библиотеку Moonglow, изучи древние книжные шкафы и отыщи забытое " +
-            "<BASEFONT COLOR=#FFD700>Слово Вознесения</BASEFONT>, после чего произнеси его передо мной.<br>" +
-            "Во-вторых, сокруши Темного Лорда Малкора и принеси мне его <BASEFONT COLOR=#FF6666>Сердце</BASEFONT>.";
+            "Эссенция Бездны у меня, и я готов начать ритуал твоего перерождения. Но без ключа к древней магии сила Света не откликнется.<br><br>" +
+            "Отправляйся в Великую Библиотеку Moonglow, изучи древние книжные шкафы и отыщи забытое " +
+            "<BASEFONT COLOR=#FFD700>Слово Вознесения</BASEFONT>. Как только узнаешь его — вернись ко мне и произнеси вслух.";
 
-        public override object Refuse => "Возвращайся, когда будешь готов постичь мудрость и принять испытание.";
+        public override object Refuse => "Без Тайного Слова ритуал невозможен. Возвращайся, когда будешь готов.";
 
-        public override object Uncomplete =>
-            "Твое испытание еще не завершено. Убедись, что ты нашел Тайное Слово в библиотеке, " +
-            "произнес его передо мной и принес Сердце Малкора.";
+        public override object Uncomplete => "Ты еще не нашел Тайное Слово в книжных шкафах библиотеки Moonglow и не произнес его передо мной.";
 
         public override object Complete =>
-            "Ты познал древнюю истину и сокрушил порождение Бездны! Твой дух готов к перерождению.<br><br>" +
-            "Прими благословение Света! Отныне ты — Аватар. Возьми Книгу Судьбы и Клинок Добродетелей.";
+            "Древняя руна отозвалась на твой голос! Ритуал завершен!<br><br>" +
+            "Отныне ты — Аватар Света. Прими эти священные реликвии: Книгу Судьбы и Клинок Добродетелей.";
 
         public AvatarAscensionQuest() : base()
         {
-            // Цель 1: Принести сердце босса
-            AddObjective(new ObtainObjective(typeof(EssenceOfAbyssLord), "Сердце Малкора: Эссенция Бездны", 1, 0x1F1C));
-
-            // Цель 2: Произнести тайное слово Магистру (отслеживается через SlayObjective/SimpleObjective)
-            AddObjective(new SimpleObjective("Найти Тайное Слово в библиотеке Moonglow и произнести его Магистру"));
+            // Единственная цель второго этапа — найти слово и произнести его
+            AddObjective(new SimpleObjective("Найти Тайное Слово в библиотеке Moonglow и произнести его Великому Магистру"));
 
             AddReward(new BaseReward(typeof(EpicBookOfDestiny), "Книга Судьбы: Эпический Гримуар Аватара"));
             AddReward(new BaseReward(typeof(EpicSwordOfVirtues), "Клинок Добродетелей: Высшее Сияние Света"));
@@ -45,10 +44,7 @@ namespace Server.Custom.EpicAlignment
                 return false;
 
             if (Owner.IsDemigod || Owner.EpicGood || Owner.EpicEvil)
-            {
-                Owner.SendMessage(0x35, "Вы уже прошли путь Вознесения и обладаете силой Полубога!");
                 return false;
-            }
 
             if (Owner.Karma < 5000)
             {
@@ -114,7 +110,6 @@ namespace Server.Custom.EpicAlignment
         public override void Deserialize(GenericReader reader) { base.Deserialize(reader); int version = reader.ReadInt(); }
     }
 
-    // Вспомогательная цель для проверки произнесенного слова
     public class SimpleObjective : BaseObjective
     {
         private readonly string m_Description;
@@ -130,13 +125,38 @@ namespace Server.Custom.EpicAlignment
         public override void Deserialize(GenericReader reader) { base.Deserialize(reader); int version = reader.ReadInt(); }
     }
 
+    // =========================================================================
+    // 🧙‍♂️ ВЕЛИКИЙ МАГИСТР В MOONGLOW
+    // =========================================================================
     public class MoonglowAvatarGuildmaster : MondainQuester
     {
+        // Оставляем пустым, чтобы Магистр не выдавал второй квест напрямую без сдачи сердца,
+        // но принимал сдачу первого квеста и автоматически запускал второй через NextQuest!
         public override Type[] Quests => new Type[] { typeof(AvatarAscensionQuest) };
 
         [Constructable]
         public MoonglowAvatarGuildmaster() : base("Аурелиус", "Великий Магистр Света")
         {
+            CantWalk = true;
+            Direction = Direction.South;
+        }
+
+        public override void OnDoubleClick(Mobile from)
+        {
+            if (from is PlayerMobile pm)
+            {
+                // Если игрок еще не сдал сердце и у него нет активного второго квеста — не даем ему сразу второй квест
+                bool hasFirstQuest = QuestHelper.GetQuest(pm, typeof(DeliverHeartQuest)) != null;
+                bool hasSecondQuest = QuestHelper.GetQuest(pm, typeof(AvatarAscensionQuest)) != null;
+
+                if (!hasFirstQuest && !hasSecondQuest)
+                {
+                    SayTo(pm, "Если ты одолеешь Владыку Бездны и добудешь его сердце — принеси его мне.");
+                    return;
+                }
+            }
+
+            base.OnDoubleClick(from);
         }
 
         public override bool HandlesOnSpeech(Mobile from)
@@ -151,7 +171,6 @@ namespace Server.Custom.EpicAlignment
             if (e.Handled || !(e.Mobile is PlayerMobile pm) || !pm.InRange(Location, 4))
                 return;
 
-            // Проверяем, произнес ли игрок тайное слово
             if (e.Speech.IndexOf(MoonglowLoreBookcase.SecretWord, StringComparison.OrdinalIgnoreCase) >= 0)
             {
                 e.Handled = true;
@@ -160,7 +179,7 @@ namespace Server.Custom.EpicAlignment
 
                 if (quest == null)
                 {
-                    SayTo(pm, "Сначала прими мое испытание, прежде чем произносить древние слова.");
+                    SayTo(pm, "Сначала принеси мне Сердце Малкора и прими испытание.");
                     return;
                 }
 
@@ -175,14 +194,14 @@ namespace Server.Custom.EpicAlignment
                     if (obj is SimpleObjective simple && !simple.Completed)
                     {
                         simple.CurProgress = 1;
-                        SayTo(pm, "Верно! Древняя руна отозвалась на твой голос. Эта часть испытания пройдена!");
+                        SayTo(pm, "Верно! Древняя руна отозвалась на твой голос. Поговори со мной, чтобы завершить ритуал!");
                         pm.PlaySound(0x1F7);
                         pm.FixedParticles(0x375A, 9, 20, 5027, EffectLayer.Waist);
                         return;
                     }
                 }
 
-                SayTo(pm, "Ты уже подтвердил знание Тайного Слова. Теперь принеси мне Сердце Малкора, если еще не сделал этого.");
+                SayTo(pm, "Ты уже подтвердил знание Тайного Слова. Поговори со мной, чтобы завершить ритуал!");
             }
         }
 

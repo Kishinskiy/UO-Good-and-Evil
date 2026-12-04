@@ -1,11 +1,15 @@
 using System;
 using Server;
+using Server.Engines.Quests;
 using Server.Items;
 
 namespace Server.Custom.EpicAlignment
 {
-    public class EssenceOfAbyssLord : Item
+    public class EssenceOfAbyssLord : BaseQuestItem
     {
+        public override Type[] Quests => new Type[] { typeof(DeliverHeartQuest) };
+        public override int Lifespan => 0;
+
         [Constructable]
         public EssenceOfAbyssLord() : base(0x1F1C)
         {
@@ -13,12 +17,6 @@ namespace Server.Custom.EpicAlignment
             Hue = 1175;
             Weight = 1.0;
             LootType = LootType.Blessed;
-        }
-
-        public override void GetProperties(ObjectPropertyList list)
-        {
-            base.GetProperties(list);
-            list.Add(1060658, "Квестовый предмет\tОтнесите Великому Магистру в Moonglow");
         }
 
         public EssenceOfAbyssLord(Serial serial) : base(serial) { }
