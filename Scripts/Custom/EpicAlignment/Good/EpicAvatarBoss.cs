@@ -20,7 +20,7 @@ namespace Server.Mobiles
 		{
 			Name = "Малкор";
 			Title = "Темный Лорд Бездны";
-			Body = 713;
+			Body = 1248;
 
 
 			SetStr(1200, 1300);
