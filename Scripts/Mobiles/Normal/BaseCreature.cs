@@ -381,7 +381,7 @@ namespace Server.Mobiles
                 if (AbilityProfile != null)
                     regen += AbilityProfile.RegenHits;
 
-                return regen;
+                return Server.Custom.SoloBalanceHealth.ScaleHitsRegen(this, regen);
             }
         }
 
@@ -1865,7 +1865,9 @@ namespace Server.Mobiles
         }
 
         public virtual void AlterSpellDamageTo(Mobile to, ref int damage)
-        { }
+        { 
+        	Server.Custom.SoloBalanceHealth.ScaleOutgoingDamage(this, to, ref damage);
+        }
 
         public virtual void AlterMeleeDamageFrom(Mobile from, ref int damage)
         {
@@ -1910,8 +1912,10 @@ namespace Server.Mobiles
 
         public virtual void AlterMeleeDamageTo(Mobile to, ref int damage)
         {
-            if (m_TempDamageBonus > 0 && TastyTreat.UnderInfluence(this))
-                damage += damage / m_TempDamageBonus;
+        	if (m_TempDamageBonus > 0 && TastyTreat.UnderInfluence(this))
+                        damage += damage / m_TempDamageBonus;
+        
+            Server.Custom.SoloBalanceHealth.ScaleOutgoingDamage(this, to, ref damage);
         }
         #endregion
 
@@ -4736,13 +4740,14 @@ namespace Server.Mobiles
 
         public void SetHits(int val)
         {
-            m_HitsMax = val;
+            m_HitsMax = Server.Custom.SoloBalanceHealth.ScaleHits(this, val);
             Hits = HitsMax;
         }
 
         public void SetHits(int min, int max)
         {
-            m_HitsMax = Utility.RandomMinMax(min, max);
+ 			int rawHits = Utility.RandomMinMax(min, max);
+            m_HitsMax = Server.Custom.SoloBalanceHealth.ScaleHits(this, rawHits);
             Hits = HitsMax;
             SetAverage(min, max, m_HitsMax);
         }
@@ -6539,6 +6544,7 @@ namespace Server.Mobiles
 
         public override void OnHeal(ref int amount, Mobile from)
         {
+        	Server.Custom.SoloBalanceHealth.ScalePassiveHeal(this, from, ref amount);
             base.OnHeal(ref amount, from);
 
             // Removed until we can figure out the endless loop, or do a complete refactor
