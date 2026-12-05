@@ -112,16 +112,40 @@ namespace Server.Items
 
         public static SkillCapScroll CreateRandomScroll()
         {
+            return CreateRandomScroll(1);
+        }
+
+        public static SkillCapScroll CreateRandomScroll(int tier)
+        {
             double roll = Utility.RandomDouble();
 
-            if (roll < 0.05)      // 5% шанс -> +20
-                return new SkillCapScroll(20);
-            if (roll < 0.18)      // 13% шанс -> +15
+            // Тир 3: Рейдовые боссы и Чемпионы (только +15 и +20)
+            if (tier >= 3)
+            {
+                if (roll < 0.45) // 45% шанс -> +20
+                    return new SkillCapScroll(20);
+
+                return new SkillCapScroll(15); // 55% шанс -> +15
+            }
+
+            // Тир 2: Парагоны и Мини-боссы (+10, +15 и +20)
+            if (tier == 2)
+            {
+                if (roll < 0.15) // 15% шанс -> +20
+                    return new SkillCapScroll(20);
+                if (roll < 0.50) // 35% шанс -> +15
+                    return new SkillCapScroll(15);
+
+                return new SkillCapScroll(10); // 50% шанс -> +10
+            }
+
+            // Тир 1: Обычные монстры и сундуки (+5, +10 и редко +15)
+            if (roll < 0.10) // 10% шанс -> +15
                 return new SkillCapScroll(15);
-            if (roll < 0.45)      // 27% шанс -> +10
+            if (roll < 0.35) // 25% шанс -> +10
                 return new SkillCapScroll(10);
 
-            return new SkillCapScroll(5); // 55% шанс -> +5
+            return new SkillCapScroll(5); // 65% шанс -> +5
         }
 
         public override void Serialize(GenericWriter writer)
