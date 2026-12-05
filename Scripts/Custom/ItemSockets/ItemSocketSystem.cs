@@ -83,24 +83,24 @@ namespace Server.Custom.ItemSockets
 			else if (target is BaseClothing c) { rarity = c.ArtifactRarity; isArtifact = c.IsArtifact; }
 
 			int usedSockets = GetUsedSocketsCount(target);
-			double socketPenalty = usedSockets * 2.5;
+			double socketPenalty = usedSockets * 1.0;
 
 			if (rarity >= 10)
 			{
 				itemTierName = "Легендарный артефакт";
-				return 15.0 + socketPenalty;
+				return 8.0 + socketPenalty;
 			}
 
 			if (rarity > 0 || isArtifact)
 			{
 				itemTierName = "Артефакт";
-				return 10.0 + socketPenalty;
+				return 5.0 + socketPenalty;
 			}
 
 			if (HasStrongMagic(target))
 			{
 				itemTierName = "Магическая экипировка";
-				return 5.0 + socketPenalty;
+				return 2.0 + socketPenalty;
 			}
 
 			itemTierName = "Обычная экипировка";
@@ -134,33 +134,33 @@ namespace Server.Custom.ItemSockets
 				case "diamond":
 				case "citrine":
 				case "amber":
-					baseMin = 15.0;
-					baseMax = 45.0;
+					baseMin = 10.0;
+					baseMax = 30.0;
 					break;
 
 				case "ruby":
 				case "amethyst":
 				case "tourmaline":
 				case "starsapphire":
-					baseMin = 30.0;
-					baseMax = 65.0;
+					baseMin = 20.0;
+					baseMax = 45.0;
 					break;
 
 				default:
-					baseMin = 60.0;
-					baseMax = 95.0;
+					baseMin = 35.0;
+					baseMax = 65.0;
 					break;
 			}
 
 			double gemPenalty = 0.0;
-			if (gem.GemQuality >= 3.0) gemPenalty = 10.0;
-			else if (gem.GemQuality >= 2.0) gemPenalty = 5.0;
-			else if (gem.GemQuality >= 1.5) gemPenalty = 2.5;
+			if (gem.GemQuality >= 3.0) gemPenalty = 5.0;
+			else if (gem.GemQuality >= 2.0) gemPenalty = 2.5;
+			else if (gem.GemQuality >= 1.5) gemPenalty = 1.0;
 
 			double itemPenalty = GetEquipmentDifficultyPenalty(target, out itemTierName);
 
-			minSkill = Math.Min(115.0, baseMin + gemPenalty + itemPenalty);
-			maxSkillFor100 = Math.Min(120.0, baseMax + gemPenalty + itemPenalty);
+			minSkill = Math.Min(95.0, baseMin + gemPenalty + itemPenalty);
+			maxSkillFor100 = Math.Min(100.0, baseMax + gemPenalty + itemPenalty);
 		}
 
 
@@ -243,13 +243,13 @@ namespace Server.Custom.ItemSockets
 			}
 
 			double playerSkill = from.Skills[SkillName.Blacksmith].Value;
-			if (playerSkill < 45.0)
+			if (playerSkill < 10.0)
 			{
-				from.SendMessage(0x22, "Для простой инкрустации необработанных камней требуется навык Blacksmithy 45.0.");
+				from.SendMessage(0x22, "Для простой инкрустации необработанных камней требуется навык Blacksmithy 10.0.");
 				return false;
 			}
 
-			double chance = CalculateSocketSuccessChance(playerSkill, 45.0, 75.0);
+			double chance = CalculateSocketSuccessChance(playerSkill, 10.0, 35.0);
 			rawGem.Consume(1);
 
 			if (Utility.RandomDouble() > chance)
@@ -494,31 +494,31 @@ namespace Server.Custom.ItemSockets
 		}
 
 		public static void AppendSocketProperties(Item item, ObjectPropertyList list)
-        {
-            if (item == null || item.Deleted || list == null)
-                return;
-		
-            int maxSockets = GetMaxSockets(item);
-            if (maxSockets <= 0)
-                return;
-		
-            var records = GetSockets(item);
-            int used = GetUsedSocketsCount(item);
-		
-            if (used <= 0 || records == null || records.Count == 0)
-                return;
-		
-            list.Add(1060658, $"<BASEFONT COLOR=#00E5FF>Гнёзда инкрустации\t{used} / {maxSockets}<BASEFONT COLOR=#FFFFFF>");
-		
-            for (int i = 0; i < records.Count; i++)
-            {
-                var rec = records[i];
-                int percent = (int)Math.Round(rec.Quality * 100);
-                string gemTitle = !string.IsNullOrEmpty(rec.GemName) ? rec.GemName : "Самоцвет";
-		
-                list.Add(1060658, $"<BASEFONT COLOR=#FFD700>[Сокет {i + 1}]\t{gemTitle} ({percent}%)<BASEFONT COLOR=#FFFFFF>");
-            }
-        }
+		{
+			if (item == null || item.Deleted || list == null)
+				return;
+
+			int maxSockets = GetMaxSockets(item);
+			if (maxSockets <= 0)
+				return;
+
+			var records = GetSockets(item);
+			int used = GetUsedSocketsCount(item);
+
+			if (used <= 0 || records == null || records.Count == 0)
+				return;
+
+			list.Add(1060658, $"<BASEFONT COLOR=#00E5FF>Гнёзда инкрустации\t{used} / {maxSockets}<BASEFONT COLOR=#FFFFFF>");
+
+			for (int i = 0; i < records.Count; i++)
+			{
+				var rec = records[i];
+				int percent = (int)Math.Round(rec.Quality * 100);
+				string gemTitle = !string.IsNullOrEmpty(rec.GemName) ? rec.GemName : "Самоцвет";
+
+				list.Add(1060658, $"<BASEFONT COLOR=#FFD700>[Сокет {i + 1}]\t{gemTitle} ({percent}%)<BASEFONT COLOR=#FFFFFF>");
+			}
+		}
 
 		private static void OnLoad()
 		{
