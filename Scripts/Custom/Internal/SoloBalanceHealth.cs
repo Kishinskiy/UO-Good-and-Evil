@@ -26,7 +26,7 @@ namespace Server.Custom
 
         public static bool IsValidTarget(BaseCreature bc)
         {
-            return Enabled && bc != null && !bc.Deleted && !bc.Controlled && !bc.Summoned && !bc.Blessed && !bc.IsVendor;
+            return Enabled && bc != null && !bc.Deleted && !bc.Controlled && !bc.Summoned && !bc.Blessed && !(bc is BaseVendor);
         }
 
         public static bool IsBoss(BaseCreature bc, int hitsRef = 0)
