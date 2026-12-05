@@ -7,7 +7,7 @@ namespace Server.Custom.BlacksmithTools
 {
 	public static class CustomRecipeLoot
 	{
-		private const double BossDropChance = 0.25; // 25% шанс дропа редкого рецепта с босса
+		private const double BossDropChance = 0.60; // 25% шанс дропа редкого рецепта с босса
 
 		public static void OnCreatureDeath(CreatureDeathEventArgs e)
 		{

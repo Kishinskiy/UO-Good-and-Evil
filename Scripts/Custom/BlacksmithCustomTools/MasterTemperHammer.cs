@@ -47,11 +47,12 @@ namespace Server.Custom.BlacksmithTools
                 return;
             }
 
-            if (from.Skills[SkillName.Blacksmith].Value < 90.0)
+            if (from.Skills[SkillName.Blacksmith].Value < 65.0)
             {
-                from.SendMessage(0x22, "Для работы этим молотом требуется навык Blacksmithy 90.0.");
+                from.SendMessage(0x22, "Для работы этим молотом требуется навык Blacksmithy 65.0.");
                 return;
             }
+
 
             from.SendMessage(0x59, "Выберите повреждённое металлическое оружие или броню в рюкзаке:");
             from.Target = new RepairTarget(this);

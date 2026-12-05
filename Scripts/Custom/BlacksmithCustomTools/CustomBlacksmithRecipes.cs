@@ -104,51 +104,51 @@ namespace Server.Custom.BlacksmithTools
 
             // Ювелирное зубило кузнеца
             int idx1 = cs.AddCraft(
-                typeof(SocketChisel),
-                1011173,
-                "Ювелирное зубило кузнеца",
-                85.0,
-                115.0,
-                typeof(ValoriteIngot),
-                1044030,
-                15,
-                1044037
-            );
-            cs.AddRes(idx1, typeof(GoldIngot), 1044027, 5, 1044037);
-            cs.AddRecipe(idx1, (int)CustomSmithRecipes.SocketChisel);
-            ForceNonExceptional(cs, idx1);
-
-            // Молот глубокой закалки (исправлен тип на MasterTemperHammer)
-            int idx2 = cs.AddCraft(
-                typeof(MasterTemperHammer),
-                1011173,
-                "Молот глубокой закалки",
-                95.0,
-                120.0,
-                typeof(ValoriteIngot),
-                1044030,
-                20,
-                1044037
-            );
-            cs.AddRes(idx2, typeof(BlueDiamond), 1032696, 1, 1044240);
-            cs.AddRecipe(idx2, (int)CustomSmithRecipes.MasterTemperHammer);
-            ForceNonExceptional(cs, idx2);
-
-            // Рунный кузнечный молот (использует класс с пустым конструктором)
-            int idx3 = cs.AddCraft(
-                typeof(CraftableVeriteRunicHammer),
-                1011173,
-                "Рунный кузнечный молот",
-                90.0,
-                115.0,
-                typeof(VeriteIngot),
-                1044029,
-                15,
-                1044037
-            );
-            cs.AddRes(idx3, typeof(FireRuby), 1032695, 1, 1044240);
-            cs.AddRecipe(idx3, (int)CustomSmithRecipes.RunicHammer);
-            ForceNonExceptional(cs, idx3);
+                            typeof(SocketChisel),
+                            1011173,
+                            "Ювелирное зубило кузнеца",
+                            45.0,
+                            75.0,
+                            typeof(GoldIngot),
+                            1044027,
+                            10,
+                            1044037
+                        );
+                        cs.AddRes(idx1, typeof(IronIngot), 1044036, 10, 1044037);
+                        cs.AddRecipe(idx1, (int)CustomSmithRecipes.SocketChisel);
+                        ForceNonExceptional(cs, idx1);
+            
+                        // Рунный кузнечный молот (с 55.0 навыка)
+                        int idx3 = cs.AddCraft(
+                            typeof(CraftableVeriteRunicHammer),
+                            1011173,
+                            "Рунный кузнечный молот",
+                            55.0,
+                            85.0,
+                            typeof(AgapiteIngot),
+                            1044028,
+                            10,
+                            1044037
+                        );
+                        cs.AddRes(idx3, typeof(Ruby), 1023859, 1, 1044240);
+                        cs.AddRecipe(idx3, (int)CustomSmithRecipes.RunicHammer);
+                        ForceNonExceptional(cs, idx3);
+            
+                        // Молот глубокой закалки (с 65.0 навыка)
+                        int idx2 = cs.AddCraft(
+                            typeof(MasterTemperHammer),
+                            1011173,
+                            "Молот глубокой закалки",
+                            65.0,
+                            95.0,
+                            typeof(VeriteIngot),
+                            1044029,
+                            12,
+                            1044037
+                        );
+                        cs.AddRes(idx2, typeof(Diamond), 1023878, 1, 1044240);
+                        cs.AddRecipe(idx2, (int)CustomSmithRecipes.MasterTemperHammer);
+                        ForceNonExceptional(cs, idx2);
         }
 
         private static void ForceNonExceptional(CraftSystem cs, int index)
