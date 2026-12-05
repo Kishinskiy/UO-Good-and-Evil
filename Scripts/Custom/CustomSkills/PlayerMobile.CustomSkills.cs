@@ -28,6 +28,14 @@ namespace Server.Mobiles
 			set { CustomSkillManager.SetRawValue(this, CustomSkillName.IronWill, (int)(value * 10)); }
 		}
 
+		[CommandProperty(AccessLevel.GameMaster)]
+		public double SkillJewelryCrafting
+		{
+			get { return CustomSkillManager.GetRawValue(this, CustomSkillName.JewelryCrafting) / 10.0; }
+			set { CustomSkillManager.SetRawValue(this, CustomSkillName.JewelryCrafting, (int)(value * 10)); }
+		}
+
+
 		// Изменено с void на int + добавлен return
 		public override int Damage(int amount, Mobile from, bool informMount, bool checkDisrupt)
 		{

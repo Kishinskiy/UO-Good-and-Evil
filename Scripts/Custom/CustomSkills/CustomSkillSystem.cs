@@ -13,7 +13,8 @@ namespace Server.CustomSkills
     {
         RelicHunting = 0,   // Кладоискательство
         BossSlaying = 1,    // Охота на боссов
-        IronWill = 2        // Железная воля (защита)
+        IronWill = 2,        // Железная воля (защита)
+        JewelryCrafting = 3  // Ювелирное дело
     }
 
     public enum CustomSkillLock
@@ -52,6 +53,10 @@ namespace Server.CustomSkills
             {
                 CustomSkillName.IronWill,
                 new CustomSkillInfo(CustomSkillName.IronWill, "Железная воля", "До 15% шанса поглотить половину входящего урона.")
+            },
+            {
+                CustomSkillName.JewelryCrafting,
+                new CustomSkillInfo(CustomSkillName.JewelryCrafting, "Ювелирное дело", "Огранка самоцветов, создание реликвий и инкрустация.")
             }
         };
 
