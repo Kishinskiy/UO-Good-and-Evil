@@ -101,24 +101,66 @@ namespace Server.Custom
         public static double ParagonPassiveHealMultiplier => Config.Get("SoloBalance.ParagonPassiveHealMultiplier", 0.25);
         public static double RegularPassiveHealMultiplier => Config.Get("SoloBalance.RegularPassiveHealMultiplier", 0.50);
 
-        // 4. Урезание пассивного восстановления здоровья (вызывается в OnHeal)
-        public static void ScalePassiveHeal(BaseCreature bc, Mobile healer, ref int amount)
+		// 4. Урезание пассивного восстановления здоровья (вызывается в OnHeal)
+		public static void ScalePassiveHeal(BaseCreature bc, Mobile healer, ref int amount)
+		{
+			if (!IsValidTarget(bc) || amount <= 0)
+				return;
+
+			// Не режем лечение, если монстра намеренно лечит игрок (например, для прокачки скилла)
+			if (healer != null && healer.Player)
+				return;
+
+			double multiplier = RegularPassiveHealMultiplier;
+
+			if (IsBoss(bc))
+				multiplier = BossPassiveHealMultiplier;
+			else if (bc.IsParagon)
+				multiplier = ParagonPassiveHealMultiplier;
+
+			amount = (int)Math.Round(amount * multiplier);
+		}
+
+		// Регенерация маны
+        public static double BossManaRegenMultiplier => Config.Get("SoloBalance.BossManaRegenMultiplier", 0.15);
+        public static double ParagonManaRegenMultiplier => Config.Get("SoloBalance.ParagonManaRegenMultiplier", 0.30);
+        public static double RegularManaRegenMultiplier => Config.Get("SoloBalance.RegularManaRegenMultiplier", 0.60);
+		
+        // Запас маны при спавне
+        public static double BossManaPoolMultiplier => Config.Get("SoloBalance.BossManaPoolMultiplier", 0.25);
+        public static double ParagonManaPoolMultiplier => Config.Get("SoloBalance.ParagonManaPoolMultiplier", 0.50);
+        public static double RegularManaPoolMultiplier => Config.Get("SoloBalance.RegularManaPoolMultiplier", 0.75);
+		
+        // 5. Замедление регенерации маны
+        public static int ScaleManaRegen(BaseCreature bc, int originalRegen)
         {
-            if (!IsValidTarget(bc) || amount <= 0)
-                return;
-
-            // Не режем лечение, если монстра намеренно лечит игрок (например, для прокачки скилла)
-            if (healer != null && healer.Player)
-                return;
-
-            double multiplier = RegularPassiveHealMultiplier;
-
+            if (!IsValidTarget(bc) || originalRegen <= 0)
+                return originalRegen;
+		
+            double multiplier = RegularManaRegenMultiplier;
+		
             if (IsBoss(bc))
-                multiplier = BossPassiveHealMultiplier;
+                multiplier = BossManaRegenMultiplier;
             else if (bc.IsParagon)
-                multiplier = ParagonPassiveHealMultiplier;
-
-            amount = (int)Math.Round(amount * multiplier);
+                multiplier = ParagonManaRegenMultiplier;
+		
+            return (int)Math.Round(originalRegen * multiplier);
+        }
+		
+        // 6. Уменьшение максимального запаса маны при спавне
+        public static int ScaleMana(BaseCreature bc, int originalMana)
+        {
+            if (!IsValidTarget(bc) || originalMana <= 10)
+                return originalMana;
+		
+            double multiplier = RegularManaPoolMultiplier;
+		
+            if (IsBoss(bc))
+                multiplier = BossManaPoolMultiplier;
+            else if (bc.IsParagon)
+                multiplier = ParagonManaPoolMultiplier;
+		
+            return Math.Max(10, (int)Math.Round(originalMana * multiplier));
         }
     }
 }

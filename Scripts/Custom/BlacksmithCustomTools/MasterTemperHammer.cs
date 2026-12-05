@@ -47,9 +47,9 @@ namespace Server.Custom.BlacksmithTools
                 return;
             }
 
-            if (from.Skills[SkillName.Blacksmith].Value < 65.0)
+            if (from.Skills[SkillName.Blacksmith].Value < 30.0)
             {
-                from.SendMessage(0x22, "Для работы этим молотом требуется навык Blacksmithy 65.0.");
+                from.SendMessage(0x22, "Для работы этим молотом требуется навык Blacksmithy 30.0.");
                 return;
             }
 
