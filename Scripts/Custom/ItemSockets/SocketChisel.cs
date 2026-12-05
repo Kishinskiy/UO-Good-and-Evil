@@ -104,13 +104,14 @@ namespace Server.Custom.ItemSockets
                     return;
                 }
 
-                ItemSocketSystem.TrySocketAnyGem(from, _gem, item);
-
-                _tool.UsesRemaining--;
-                if (_tool.UsesRemaining <= 0)
+                if (ItemSocketSystem.TrySocketAnyGem(from, _gem, item))
                 {
-                    from.SendMessage(0x22, "Ваше ювелирное зубило окончательно затупилось.");
-                    _tool.Delete();
+                    _tool.UsesRemaining--;
+                    if (_tool.UsesRemaining <= 0)
+                    {
+                        from.SendMessage(0x22, "Ваше ювелирное зубило окончательно затупилось.");
+                        _tool.Delete();
+                    }
                 }
             }
         }

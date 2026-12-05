@@ -192,6 +192,56 @@ namespace Server.Custom.ItemSockets
 			return false;
 		}
 
+		private static bool HasAnyForgeNearby(Mobile from, int range = 3)
+		{
+			if (from == null || from.Map == null)
+				return false;
+
+			// 1. Проверяем стандартные кузницы и статики карты
+			DefBlacksmithy.CheckAnvilAndForge(from, range, out _, out bool standardForge);
+			if (standardForge)
+				return true;
+
+			// 2. Проверяем SoulForge, SmallSoulForge и любые другие кузницы (предметы и тайлы)
+			IPooledEnumerable items = from.Map.GetItemsInRange(from.Location, range);
+			foreach (Item item in items)
+			{
+				if (Math.Abs(item.Z - from.Z) > 16)
+					continue;
+
+				string typeName = item.GetType().Name;
+				if (item is SoulForge ||
+					typeName.IndexOf("Forge", StringComparison.OrdinalIgnoreCase) >= 0 ||
+					(item.ItemID >= 0x4263 && item.ItemID <= 0x428A) || // ID большого SoulForge
+					(item.ItemID >= 0x423A && item.ItemID <= 0x424F))   // ID малого SmallSoulForge
+				{
+					items.Free();
+					return true;
+				}
+			}
+			items.Free();
+
+			// 3. Проверяем статические тайлы карты на случай, если SoulForge вшит в карту
+			for (int x = from.X - range; x <= from.X + range; x++)
+			{
+				for (int y = from.Y - range; y <= from.Y + range; y++)
+				{
+					StaticTile[] tiles = from.Map.Tiles.GetStaticTiles(x, y, true);
+					for (int i = 0; i < tiles.Length; i++)
+					{
+						if (Math.Abs(tiles[i].Z - from.Z) > 16)
+							continue;
+
+						int id = tiles[i].ID;
+						if ((id >= 0x4263 && id <= 0x428A) || (id >= 0x423A && id <= 0x424F))
+							return true;
+					}
+				}
+			}
+
+			return false;
+		}
+
 		private static string GetVanillaGemEffect(Item gem, out string displayName)
 		{
 			displayName = gem.GetType().Name;
@@ -234,11 +284,9 @@ namespace Server.Custom.ItemSockets
 				from.SendMessage(0x22, "В этом предмете нет свободных гнёзд.");
 				return false;
 			}
-
-			DefBlacksmithy.CheckAnvilAndForge(from, 3, out bool anvil, out bool forge);
-			if (!anvil || !forge)
+			if (!HasAnyForgeNearby(from))
 			{
-				from.SendMessage(0x22, "Встаньте рядом с наковальней и кузнечным горном!");
+				from.SendMessage(0x22, "Встаньте рядом с любой кузницей или кузницей душ (SoulForge)!");
 				return false;
 			}
 
@@ -293,10 +341,9 @@ namespace Server.Custom.ItemSockets
 				from.SendMessage(0x22, $"В этом предмете больше нет свободных гнезд ({used}/{maxSockets}).");
 				return false;
 			}
-			DefBlacksmithy.CheckAnvilAndForge(from, 3, out bool anvil, out bool forge);
-			if (!anvil || !forge)
+			if (!HasAnyForgeNearby(from))
 			{
-				from.SendMessage(0x22, "Для инкрустации камней вы должны стоять рядом с наковальней и кузнечным горном!");
+				from.SendMessage(0x22, "Для инкрустации камней вы должны стоять рядом с любой кузницей или кузницей душ (SoulForge)!");
 				return false;
 			}
 			GetSkillThresholds(gem, target, out double minSkill, out double maxSkillFor100, out string itemTierName);
