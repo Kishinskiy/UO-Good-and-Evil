@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8" ?>
 <GuildQuests>
     <!-- Пример 1: Квест на убийство (доступен с 10-го ранга, у любого гильдмастера) -->
     <Quest id="hunt_skeletons_10">
@@ -32,34 +32,34 @@
 
     <!-- Испытание зрелости для Воина (снятие статуса Young) -->
     <Quest id="warrior_remove_young">
-        <Title>Испытание зрелости: Путь Воина</Title>
-        <Description>Ты достаточно окреп, чтобы покинуть ряды новичков. Уничтожь 100 монстров низшего (10-го) ранга, чтобы доказать свою силу и снять статус Young.</Description>
-        <OnlyYoung>true</OnlyYoung>
-        <RequiredRank>11</RequiredRank>
-        <GuildType>Warrior</GuildType>
+            <Title>Испытание зрелости: Путь Воина</Title>
+            <Description>Ты достаточно окреп, чтобы покинуть ряды новичков. Уничтожь 100 монстров 6-го ранга или выше, чтобы доказать свою силу и снять статус Young.</Description>
+            <OnlyYoung>true</OnlyYoung>
+            <RequiredRank>9</RequiredRank>
+            <GuildType>Warrior</GuildType>
 
-        <!-- Требования к характеристикам и навыкам -->
-        <MinStr>60</MinStr>
-        <MinDex>60</MinDex>
-        <MinInt>10</MinInt>
-        <SkillReq name="Swords" min="80" />
-        <SkillReq name="Tactics" min="80" />
+            <!-- Требования к характеристикам и навыкам -->
+            <MinStr>60</MinStr>
+            <MinDex>60</MinDex>
+            <MinInt>10</MinInt>
+            <SkillReq name="Swords" min="80" />
+            <SkillReq name="Tactics" min="80" />
 
-        <!-- Цель: убить 100 монстров 10-го ранга -->
-        <ObjectiveType>SlayRank</ObjectiveType>
-        <TargetRank>6</TargetRank>
-        <Amount>100</Amount>
+            <!-- Цель: убить 100 монстров 6-го ранга и выше -->
+            <ObjectiveType>SlayRank</ObjectiveType>
+            <TargetRank>6</TargetRank>
+            <Amount>100</Amount>
 
-        <!-- Награда: снятие статуса Young + золото -->
-        <RemoveYoung>true</RemoveYoung>
-        <RewardGold>1000</RewardGold>
-    </Quest>
+            <!-- Награда: снятие статуса Young + золото -->
+            <RemoveYoung>true</RemoveYoung>
+            <RewardGold>1000</RewardGold>
+        </Quest>
     <!-- 1. Маг (Гильдмастер Магов): сбор магических реагентов для ритуала посвящения -->
     <Quest id="mage_remove_young">
         <Title>Испытание зрелости: Путь Мага</Title>
         <Description>Твой разум уже способен удерживать сложные плетения эфира. Собери 100 единиц Кровавого Мха (Blood Moss), чтобы доказать свое мастерство поиска компонентов и снять статус новичка.</Description>
         <OnlyYoung>true</OnlyYoung>
-        <RequiredRank>11</RequiredRank>
+        <RequiredRank>9</RequiredRank>
         <GuildType>Mage</GuildType>
 
         <MinStr>25</MinStr>
@@ -84,7 +84,7 @@
         <Title>Испытание зрелости: Шепот Мертвых</Title>
         <Description>Смерть больше не страшит тебя, но темные искусства требуют жертв. Уничтожь 50 скелетов, чтобы напитать свою ауру энергией смерти и снять защиту новичка.</Description>
         <OnlyYoung>true</OnlyYoung>
-        <RequiredRank>11</RequiredRank>
+        <RequiredRank>9</RequiredRank>
         <GuildType>Mage</GuildType>
 
         <MinStr>30</MinStr>
@@ -109,7 +109,7 @@
         <Title>Испытание зрелости: Клятва Света</Title>
         <Description>Истинный рыцарь защищает слабых от порождений тьмы. Истреби 60 зомби, очистив окрестности от скверны, и ты будешь признан полноправным воином.</Description>
         <OnlyYoung>true</OnlyYoung>
-        <RequiredRank>11</RequiredRank>
+        <RequiredRank>9</RequiredRank>
         <GuildType>Warrior</GuildType>
 
         <MinStr>70</MinStr>
@@ -134,7 +134,7 @@
         <Title>Испытание зрелости: Верный Глаз</Title>
         <Description>Твоя рука тверда, а стрелы бьют без промаха. Выследи и убей 50 гигантских пауков (Giant Spider) в лесах, чтобы доказать свое искусство следопыта.</Description>
         <OnlyYoung>true</OnlyYoung>
-        <RequiredRank>11</RequiredRank>
+        <RequiredRank>9</RequiredRank>
         <GuildType>Ranger</GuildType>
 
         <MinStr>45</MinStr>
@@ -250,7 +250,12 @@
         <GuildType>Any</GuildType>
 
         <!-- Две цели: убить главного босса Doom и набрать очки -->
-        <Objective type="Slay" target="DemonKnight" name="Dark Father (Doom)" amount="1" />
+        <Objective
+            type="Slay"
+            target="DemonKnight"
+            name="Dark Father (Doom)"
+            amount="1"
+        />
         <Objective type="HuntPoints" amount="620000" />
 
         <SetRank>3</SetRank>
@@ -265,7 +270,12 @@
         <RequireNpcGuild>Any</RequireNpcGuild>
         <GuildType>Any</GuildType>
 
-        <Objective type="Obtain" target="MinaxsSandles" name="Minax's Sandals" amount="1" />
+        <Objective
+            type="Obtain"
+            target="MinaxsSandles"
+            name="Minax's Sandals"
+            amount="1"
+        />
         <Objective type="HuntPoints" amount="800000" />
 
         <SetRank>2</SetRank>
