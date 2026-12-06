@@ -1,5 +1,6 @@
 using Server.Items;
 using System.Collections.Generic;
+using Server.Custom.JewelryCrafting;
 
 namespace Server.Mobiles
 {
@@ -15,6 +16,7 @@ namespace Server.Mobiles
         {
             public InternalBuyInfo()
             {
+	            Add(new GenericBuyInfo("Великий Трактат Ювелирного Искусства", typeof(JewelryManualBook), 250, 10, 0x0FF2, 1365));
                 Add(new GenericBuyInfo(typeof(GoldRing), 27, 20, 0x108A, 0));
                 Add(new GenericBuyInfo(typeof(Necklace), 26, 20, 0x1085, 0));
                 Add(new GenericBuyInfo(typeof(GoldNecklace), 27, 20, 0x1088, 0));

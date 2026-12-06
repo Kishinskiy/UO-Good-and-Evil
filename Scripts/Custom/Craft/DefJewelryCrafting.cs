@@ -217,7 +217,6 @@ namespace Server.Engines.Craft
 			AddTier1Gem("energy_resist", "Бирюза Энергетической Стойкости", 60.0, typeof(Turquoise),
 				"Драгоценная бирюза", 3, 10, 1315, SkillName.MagicResist, "Камни стойкости");
 
-			// Слитки ставим ПЕРВЫМ ресурсом, чтобы списывался выбранный в меню металл!
 			int vampIdx = AddCraft(typeof(JewelryGem), "Камни стойкости",
 				"Осколок Вампиризма (20% Hit Leech) [От 65.0]", 0.0, 100.0, typeof(IronIngot),
 				"Слитки для оправы (выбираются в меню)", 10, "Не хватает слитков.");
@@ -226,7 +225,7 @@ namespace Server.Engines.Craft
 			AddCreateItem(vampIdx, (from, craftItem, tool) =>
 			{
 				Type selectedIngot = GetSelectedIngotType(from);
-				if (!CheckRequiredSkill(from, 65.0, typeof(FireRuby), 3, selectedIngot, 10))
+				if (!CheckRequiredSkill(from, 65.0, typeof(FireRuby), 3, selectedIngot, 10, tool, "vamp_shard"))
 					return null;
 				double jew = GetJewelrySkill(from);
 				double necro = from.Skills[SkillName.Necromancy].Value;
@@ -291,14 +290,13 @@ namespace Server.Engines.Craft
 			int gemCount, int ingotCount, int hue, SkillName secondarySkill,
 			string category = "Первичная огранка (Тир I)")
 		{
-// Слитки ставим ПЕРВЫМ ресурсом, чтобы ядро автоматически заменяло их на выбранный в меню металл
 			int idx = AddCraft(typeof(JewelryGem), category, $"{displayName} [От {reqSkill:F1}]", 0.0, 100.0,
 				typeof(IronIngot), "Слитки оправы (выбираются в меню)", ingotCount, "Не хватает слитков для оправы.");
 			AddRes(idx, rawGemType, rawGemName, gemCount, $"Не хватает камней ({rawGemName}).");
 			AddCreateItem(idx, (from, craftItem, tool) =>
 			{
 				Type selectedIngot = GetSelectedIngotType(from);
-				if (!CheckRequiredSkill(from, reqSkill, rawGemType, gemCount, selectedIngot, ingotCount))
+				if (!CheckRequiredSkill(from, reqSkill, rawGemType, gemCount, selectedIngot, ingotCount, tool, effect))
 					return null;
 				double jew = GetJewelrySkill(from);
 				double sec = from.Skills[secondarySkill].Value;
@@ -345,7 +343,6 @@ namespace Server.Engines.Craft
 				string effect = g.effect;
 				string name = g.name;
 				int hue = g.hue;
-// Слитки ставим ПЕРВЫМ ресурсом, чтобы списывался выбранный в меню металл
 				int idx = AddCraft(typeof(JewelryGem), categoryName,
 					$"Синтез: {name} [Тир {targetTier}] (От {reqSkill:F1})", 0.0, 100.0,
 					typeof(IronIngot), "Слитки оправы (выбираются в меню)", ingotCount,
@@ -355,8 +352,8 @@ namespace Server.Engines.Craft
 				AddCreateItem(idx, (from, craftItem, tool) =>
 				{
 					Type selectedIngot = GetSelectedIngotType(from);
-					if (!TryFuseGems(from, reqSkill, effect, name, sourceTier, selectedIngot, ingotCount,
-						    out double avgQuality))
+					if (!TryFuseGems(from, reqSkill, effect, name, sourceTier, selectedIngot, ingotCount, tool,
+						    out double fusedQuality))
 						return null;
 					double resMult = CalculateResonanceMultiplier(from, effect, selectedIngot, out bool hasRes,
 						out string metalName);
@@ -367,7 +364,7 @@ namespace Server.Engines.Craft
 						from.FixedParticles(0x373A, 10, 15, 5018, EffectLayer.Waist);
 					}
 
-					return new JewelryGem(effect, avgQuality * resMult, 0x1EA7, hue, targetTier, metalName, hasRes);
+					return new JewelryGem(effect, fusedQuality * resMult, 0x1EA7, hue, targetTier, metalName, hasRes);
 				});
 			}
 		}
@@ -383,11 +380,13 @@ namespace Server.Engines.Craft
 			{
 				Type selectedIngot = GetSelectedIngotType(from);
 				if (!PrepareSpecificGemForConsume(from, reqSkill, reqEffect, reqGemName, selectedIngot, ingotCount,
+					    tool,
 					    out double q))
 					return null;
 				double resMult = CalculateResonanceMultiplier(from, reqEffect, selectedIngot, out bool hasRes,
 					out string metalName);
-				double finalQ = q * resMult;
+				double skillMult = 1.0 + Math.Max(0.0, (GetJewelrySkill(from) - reqSkill) * 0.004);
+				double finalQ = q * resMult * skillMult;
 				if (Activator.CreateInstance(itemType) is Item created)
 				{
 					created.Hue = hue;
@@ -417,6 +416,19 @@ namespace Server.Engines.Craft
 			}
 
 			return typeof(IronIngot);
+		}
+
+		private static double CalculateSuccessChance(double currentSkill, double requiredSkill, ITool tool,
+			string gemEffect)
+		{
+			double toolBonus = 0.0;
+			if (tool is JewelryTool jTool && !string.IsNullOrEmpty(gemEffect))
+			{
+				toolBonus = jTool.GetBonusChanceForGem(gemEffect);
+			}
+
+// Базовый шанс 55% на пороге навыка + 2% за каждую единицу навыка сверх порога + бонус Лупы
+			return Math.Min(1.0, Math.Max(0.10, 0.55 + ((currentSkill - requiredSkill) * 0.02) + toolBonus));
 		}
 
 		private static double CalculateResonanceMultiplier(Mobile from, string gemEffect, Type selectedIngot,
@@ -521,7 +533,7 @@ namespace Server.Engines.Craft
 		}
 
 		private static bool CheckRequiredSkill(Mobile from, double requiredSkill, Type res1, int amt1, Type res2 = null,
-			int amt2 = 0)
+			int amt2 = 0, ITool tool = null, string gemEffect = null)
 		{
 			double current = GetJewelrySkill(from);
 			if (current < requiredSkill)
@@ -535,7 +547,7 @@ namespace Server.Engines.Craft
 				return false;
 			}
 
-			double successChance = Math.Min(1.0, 0.55 + ((current - requiredSkill) * 0.02));
+			double successChance = CalculateSuccessChance(current, requiredSkill, tool, gemEffect);
 			if (Utility.RandomDouble() > successChance)
 			{
 				from.SendMessage(0x22,
@@ -549,7 +561,7 @@ namespace Server.Engines.Craft
 		}
 
 		private static bool TryFuseGems(Mobile from, double requiredSkill, string effect, string gemDisplayName,
-			int sourceTier, Type ingotType, int ingotAmount, out double newQuality)
+			int sourceTier, Type ingotType, int ingotAmount, ITool tool, out double newQuality)
 		{
 			newQuality = 1.0;
 			if (from?.Backpack == null)
@@ -583,10 +595,22 @@ namespace Server.Engines.Craft
 				return false;
 			}
 
+// Проверяем шанс успеха синтеза с учетом навыка и бонуса Лупы Ювелира!
+			double successChance = CalculateSuccessChance(currentSkill, requiredSkill, tool, effect);
+			if (Utility.RandomDouble() > successChance)
+			{
+				from.SendMessage(0x22,
+					$"Синтез сорвался! 1 камень и слитки разрушены, 2 камня удалось спасти (шанс успеха был {successChance * 100:F0}%).");
+// Ядро ServUO уже удалило 1 камень и слитки, поэтому 2 оставшихся камня не трогаем — они остаются в рюкзаке!
+				return false;
+			}
+
+// Средняя чистота 3 камней + бонус мастерства Ювелира (до +25% за навык сверх порога) + множитель тира
 			double avgQuality = (matchedGems[0].GemQuality + matchedGems[1].GemQuality + matchedGems[2].GemQuality) /
 			                    3.0;
+			double skillMasteryBonus = 1.0 + Math.Min(0.25, Math.Max(0.0, (currentSkill - requiredSkill) * 0.005));
 			double tierMultiplier = sourceTier == 1 ? 1.50 : (sourceTier == 2 ? 2.15 : 3.00);
-			newQuality = avgQuality * tierMultiplier;
+			newQuality = avgQuality * skillMasteryBonus * tierMultiplier;
 			matchedGems[0].Delete();
 			matchedGems[1].Delete();
 			Item firstInPack = from.Backpack.FindItemByType(typeof(JewelryGem), true);
@@ -604,7 +628,7 @@ namespace Server.Engines.Craft
 		}
 
 		private static bool PrepareSpecificGemForConsume(Mobile from, double requiredSkill, string requiredEffect,
-			string displayGemName, Type ingotType, int ingotAmount, out double qualityMultiplier)
+			string displayGemName, Type ingotType, int ingotAmount, ITool tool, out double qualityMultiplier)
 		{
 			qualityMultiplier = 1.0;
 			if (from?.Backpack == null)
@@ -634,6 +658,17 @@ namespace Server.Engines.Craft
 				from.SendMessage(0x22,
 					$"В рюкзаке не найден ограненный камень: [{displayGemName}]! Ресурсы возвращены.");
 				ReturnIngotsAndOneGem(from, ingotType, ingotAmount);
+				return false;
+			}
+
+// Проверяем шанс создания украшения с учетом навыка и бонуса Лупы
+			double successChance = CalculateSuccessChance(currentSkill, requiredSkill, tool, requiredEffect);
+			if (Utility.RandomDouble() > successChance)
+			{
+				from.SendMessage(0x22,
+					$"Неудача при ковке оправы украшения! Камень удалось сохранить (шанс успеха был {successChance * 100:F0}%).");
+				from.AddToBackpack(new JewelryGem(targetGem.GemEffect, targetGem.GemQuality, targetGem.ItemID,
+					targetGem.Hue, targetGem.Tier, targetGem.MetalName, targetGem.HasResonance));
 				return false;
 			}
 
