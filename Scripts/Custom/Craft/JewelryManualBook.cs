@@ -23,7 +23,7 @@ namespace Server.Custom.JewelryCrafting
 		{
 			base.GetProperties(list);
 			list.Add(1060658,
-				"<BASEFONT COLOR=#FFD700>Справочник\tОгранка, синтез тиров и резонанс металлов<BASEFONT COLOR=#FFFFFF>");
+				"<BASEFONT COLOR=#FFD700>Справочник: Огранка, синтез тиров и резонанс металлов</BASEFONT>");
 			list.Add("Дважды кликните, чтобы открыть книгу.");
 		}
 
@@ -68,27 +68,27 @@ namespace Server.Custom.JewelryCrafting
 			double currentSkill = CustomSkillManager.GetRawValue(from, CustomSkillName.JewelryCrafting) / 10.0;
 
 			AddPage(0);
-			AddBackground(0, 0, 680, 480, 9270);
-			AddAlphaRegion(12, 12, 656, 456);
+			AddBackground(0, 0, 800, 480, 9270);
+			AddAlphaRegion(12, 12, 776, 456);
 
 			// Заголовок и текущий навык игрока
-			AddHtml(20, 18, 640, 25,
+			AddHtml(20, 18, 760, 25,
 				$"<CENTER><BASEFONT COLOR=#FFD700>ВЕЛИКИЙ ТРАКТАТ ЮВЕЛИРНОГО ИСКУССТВА</BASEFONT> <BASEFONT COLOR=#00FF7F>(Ваш навык: {currentSkill:F1})</BASEFONT></CENTER>",
 				false, false);
 
 			// Кнопки навигации по разделам
 			AddNavButton(20, 50, 1, "1. Огранка (Тир I)", page == 0);
-			AddNavButton(155, 50, 2, "2. Резонанс металлов", page == 1);
-			AddNavButton(315, 50, 3, "3. Синтез Тиров", page == 2);
-			AddNavButton(445, 50, 4, "4. Стойкость", page == 3);
-			AddNavButton(555, 50, 5, "5. Изделия", page == 4);
+			AddNavButton(170, 50, 2, "2. Резонанс металлов", page == 1);
+			AddNavButton(320, 50, 3, "3. Синтез Тиров", page == 2);
+			AddNavButton(470, 50, 4, "4. Стойкость", page == 3);
+			AddNavButton(620, 50, 5, "5. Изделия", page == 4);
 
 			// Основное текстовое окно с прокруткой
 			string content = GetPageHtml(page, currentSkill);
-			AddHtml(22, 88, 636, 345, content, true, true);
+			AddHtml(22, 88, 756, 345, content, true, true);
 
 			// Подвал с подсказкой
-			AddHtml(22, 442, 636, 20,
+			AddHtml(22, 442, 756, 20,
 				"<BASEFONT COLOR=#AAAAAA>Подсказка: Металл оправы выбирается в левом нижнем углу меню крафта Лупы Ювелира.</BASEFONT>",
 				false, false);
 		}
@@ -107,7 +107,7 @@ namespace Server.Custom.JewelryCrafting
 				case 0:
 					return
 						"<BASEFONT COLOR=#FFD700><B>РАЗДЕЛ I: ПЕРВИЧНАЯ ОГРАНКА САМОЦВЕТОВ (ТИР I)</B></BASEFONT><BR>" +
-						"<BASEFONT COLOR=#CCCCCC>Для огранки требуются необработанные камни и слитки оправы. Зеленым отмечены рецепты, доступные вам сейчас.</BASEFONT><BR><BR>" +
+						"<BASEFONT COLOR=#CCCCCC>Для огранки требуются необработанные камни и слитки оправы.</BASEFONT><BR><BR>" +
 						FormatReq(skill, 0.0,
 							"Сапфир Разума (+8 Mana) — 3 Sapphire + 5 слитков [Резонанс: Агапит / Валорит]") +
 						FormatReq(skill, 0.0,
@@ -175,8 +175,8 @@ namespace Server.Custom.JewelryCrafting
 
 				case 3:
 					return
-						"РАЗДЕЛ IV: КАМНИ СТОЙКОСТИ И ОСКОЛОК ВАМПИРИЗМА" +
-						"Особые камни для повышения сопротивлений брони/оружия и похищения жизни:" +
+						"<BASEFONT COLOR=#FFD700><B>РАЗДЕЛ IV: КАМНИ СТОЙКОСТИ И ОСКОЛОК ВАМПИРИЗМА</B></BASEFONT><BR>" +
+						"<BASEFONT COLOR=#CCCCCC>Особые камни для повышения сопротивлений брони/оружия и похищения жизни:</BASEFONT><BR><BR>" +
 						FormatReq(skill, 55.0,
 							"Сапфир Ледяной Стойкости (+4% Cold Resist) — 5 Sapphire + 10 слитков [Резонанс: Агапит]") +
 						FormatReq(skill, 55.0,
@@ -187,13 +187,13 @@ namespace Server.Custom.JewelryCrafting
 							"Огненный Рубин Стойкости (+4% Fire Resist) — 3 Fire Ruby + 10 слитков [Бронза]") +
 						FormatReq(skill, 60.0,
 							"Бирюза Энергетической Стойкости (+4% Energy Resist) — 3 Turquoise + 10 слитков [Медь]") +
-						"Запретная ювелирная реликвия:" +
+						"<BASEFONT COLOR=#00E5FF><B>Запретная ювелирная реликвия:</B></BASEFONT><BR>" +
 						FormatReq(skill, 65.0,
 							"Осколок Вампиризма (+20% Hit Life Leech / +3 HPR) — 3 Fire Ruby + 15 Daemon Blood + 10 слитков [Теневое железо]");
 				case 4:
 					return
-						"РАЗДЕЛ V: СОЗДАНИЕ ЮВЕЛИРНЫХ УКРАШЕНИЙ" +
-						"При создании бижутерии можно использовать огранённый камень любого тира (от I до IV) — чем выше тир камня и резонанс оправы, тем сильнее итоговое украшение:" +
+						"<BASEFONT COLOR=#FFD700><B>РАЗДЕЛ V: СОЗДАНИЕ ЮВЕЛИРНЫХ УКРАШЕНИЙ</B></BASEFONT><BR>" +
+						"<BASEFONT COLOR=#CCCCCC>При создании бижутерии можно использовать огранённый камень любого тира (от I до IV) — чем выше тир камня и резонанс оправы, тем сильнее итоговое украшение:</BASEFONT><BR><BR>" +
 						FormatReq(skill, 10.0, "Кольцо Точности (+5% HCI) — Изумруд Точности + 4 слитка") +
 						FormatReq(skill, 10.0, "Браслет Защиты (+5% DCI) — Алмаз Защиты + 4 слитка") +
 						FormatReq(skill, 50.0,
@@ -211,9 +211,7 @@ namespace Server.Custom.JewelryCrafting
 
 		private string FormatReq(double playerSkill, double reqSkill, string text)
 		{
-			bool canCraft = playerSkill >= reqSkill;
-			string color = canCraft ? "#55FF55" : "#FF8888";
-			return $"[{reqSkill:F1}] {text}";
+			return $"[{reqSkill:F1}] {text}<BR>";
 		}
 
 		public override void OnResponse(NetState sender, RelayInfo info)
