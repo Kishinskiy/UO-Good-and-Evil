@@ -222,9 +222,7 @@ namespace Server.Engines.Quests
 
             int targetRank = Math.Max(1, playerRank - 1);
             int rankDiff = targetRank - monsterRank;
-
-            if (rankDiff < -MaxWeakRankDiff)
-                return 0;
+            
 
             int basePoints = GetBasePointsByMonsterRank(monsterRank);
             double multiplier = 1.0;
