@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Server;
 using Server.Items;
 using Server.Mobiles;
@@ -9,7 +10,6 @@ namespace Server.Engines.Craft
 {
 	public enum JewelryRecipes
 	{
-		// Базовые камни (Рецепты огранки)
 		SapphireMana = 1001,
 		EmeraldHCI = 1002,
 		DiamondDCI = 1003,
@@ -18,7 +18,6 @@ namespace Server.Engines.Craft
 		TourmalineSSI = 1006,
 		AmberLRC = 1007,
 
-		// Высшие / Эпические камни (Ванильные редкие ресурсные камни)
 		RubyDI = 1101,
 		StarSapphireHPI = 1102,
 		FireRubySlayer = 1103,
@@ -27,25 +26,22 @@ namespace Server.Engines.Craft
 		BlueDiamondCasting = 1106,
 		TurquoiseCrit = 1107,
 		EcruCitrinePot = 1108,
-		WhitePearlSSI = 1109, // Белая жемчужина
-		BrilliantAmberFCR = 1110, // Сияющий янтарь
+		WhitePearlSSI = 1109,
+		BrilliantAmberFCR = 1110,
 
-		// Сверхредкие артефактные сокеты
 		VampiricShard = 1201,
 
-		// Высшая бижутерия
 		AmuletOfLife = 1301,
 		RingOfAstralPower = 1302,
 		BraceletOfStorms = 1303,
 		EarringsOfVampire = 1304,
 		TalismanOfFortune = 1305,
 
-		// Камни резистов (Ванильные соответствия)
-		PhysicalResistGem = 1401, // Из WhitePearl
-		FireResistGem = 1402, // Из FireRuby
-		ColdResistGem = 1403, // Из Sapphire
-		PoisonResistGem = 1404, // Из Emerald
-		EnergyResistGem = 1405 // Из Turquoise
+		PhysicalResistGem = 1401,
+		FireResistGem = 1402,
+		ColdResistGem = 1403,
+		PoisonResistGem = 1404,
+		EnergyResistGem = 1405
 	}
 
 	public class DefJewelryCrafting : CraftSystem
@@ -122,8 +118,7 @@ namespace Server.Engines.Craft
 			if (toolBroken)
 				from.SendMessage(0x22, "Ваш ювелирный инструмент пришел в негодность.");
 
-			// Прокачка кастомного навыка Ювелирного дела при работе
-			double gainChance = failed ? 0.25 : 0.65;
+			double gainChance = failed ? 0.25 : 0.70;
 			CustomSkillManager.CheckGain(from, CustomSkillName.JewelryCrafting, gainChance);
 
 			if (failed)
@@ -138,552 +133,407 @@ namespace Server.Engines.Craft
 
 		public override void InitCraftList()
 		{
-			int index = -1;
+			// =========================================================================
+			// ⚙️ ВЫБОР МЕТАЛЛА ОПРАВЫ В МЕНЮ КРАФТА (КНОПКА СЛЕВА ВНИЗУ)
+			// =========================================================================
+			SetSubRes(typeof(IronIngot), 1044022);
+
+			AddSubRes(typeof(IronIngot), 1044022, 0.0, 1044036, 1044267); // Iron
+			AddSubRes(typeof(DullCopperIngot), 1044023, 0.0, 1044036, 1044268); // Dull Copper
+			AddSubRes(typeof(ShadowIronIngot), 1044024, 0.0, 1044036, 1044268); // Shadow Iron
+			AddSubRes(typeof(CopperIngot), 1044025, 0.0, 1044036, 1044268); // Copper
+			AddSubRes(typeof(BronzeIngot), 1044026, 0.0, 1044036, 1044268); // Bronze
+			AddSubRes(typeof(GoldIngot), 1044027, 0.0, 1044036, 1044268); // Gold
+			AddSubRes(typeof(AgapiteIngot), 1044028, 0.0, 1044036, 1044268); // Agapite
+			AddSubRes(typeof(VeriteIngot), 1044029, 0.0, 1044036, 1044268); // Verite
+			AddSubRes(typeof(ValoriteIngot), 1044030, 0.0, 1044036, 1044268); // Valorite
 
 			// =========================================================================
-			// 🟢 КАТЕГОРИЯ 1: БАЗОВАЯ ОГРАНКА (ОТ 0.0 / 5.0 НАВЫКА ЮВЕЛИРНОГО ДЕЛА)
+			// 🟢 КАТЕГОРИЯ 1: ПЕРВИЧНАЯ ОГРАНКА (ТИР I — ИЗ СЫРЫХ САМОЦВЕТОВ)
 			// =========================================================================
+			AddTier1Gem("sapphire", "Сапфир Разума (+8 Mana)", 0.0, typeof(Sapphire), "Неограненный сапфир", 3, 5, 1144,
+				SkillName.Meditation);
+			AddTier1Gem("emerald", "Изумруд Точности (+5% HCI)", 0.0, typeof(Emerald), "Неограненный изумруд", 3, 5,
+				1168, SkillName.Tactics);
+			AddTier1Gem("diamond", "Алмаз Защиты (+5% DCI)", 5.0, typeof(Diamond), "Неограненный алмаз", 3, 5, 1150,
+				SkillName.Parry);
+			AddTier1Gem("citrine", "Цитрин Выносливости (+5 Stam Regen / +30 Luck)", 10.0, typeof(Citrine),
+				"Неограненный цитрин", 3, 5, 1166, SkillName.Anatomy);
+			AddTier1Gem("amber", "Янтарь Снабжения (+10% LRC)", 10.0, typeof(Amber), "Неограненный янтарь", 3, 5, 1170,
+				SkillName.Magery);
 
-			// Сапфир Разума (+8 Max Mana) — доступен с 0.0 для начальной прокачки
-			index = AddCraft(typeof(JewelryGem), "Базовая огранка", "Ограненный Сапфир Разума (+8 Max Mana) [От 0.0]",
-				0.0, 100.0, typeof(Sapphire), "Неограненный сапфир", 3, "Вам не хватает сапфиров.");
-			AddRes(index, typeof(IronIngot), "Железные слитки", 5, "Нужно железо для оправы.");
-			SetData(index, "sapphire");
-			AddCreateItem(index, (from, craftItem, tool) =>
-			{
-				if (!CheckRequiredSkill(from, 0.0, typeof(Sapphire), 3, typeof(IronIngot), 5))
-					return null;
+			AddTier1Gem("ruby", "Рубин Урона (+15% DI)", 15.0, typeof(Ruby), "Неограненный рубин", 4, 6, 1157,
+				SkillName.Tactics);
+			AddTier1Gem("amethyst", "Аметист Экономии (-5% LMC)", 15.0, typeof(Amethyst), "Неограненный аметист", 4, 6,
+				1162, SkillName.EvalInt);
+			AddTier1Gem("tourmaline", "Турмалин Скорости (+5% SSI)", 20.0, typeof(Tourmaline), "Неограненный турмалин",
+				4, 6, 1190, SkillName.Tactics);
+			AddTier1Gem("starsapphire", "Звёздный Сапфир Жизни (+8 Max HP)", 20.0, typeof(StarSapphire),
+				"Неограненный звёздный сапфир", 3, 6, 1202, SkillName.Anatomy);
 
-				double jew = GetJewelrySkill(from);
-				double med = from.Skills[SkillName.Meditation].Value;
-				double avg = (jew + med) / 2.0;
-				double baseQuality = avg <= 10.0 ? 0.5 : 0.5 + ((avg - 10.0) * 0.02);
-				double quality = ApplyMetalBonus(baseQuality, typeof(IronIngot));
-				return new JewelryGem("sapphire", quality, 0x1EA7, 1144);
-			});
-
-			// Изумруд Точности (+5% HCI) — доступен с 0.0 для начальной прокачки
-			index = AddCraft(typeof(JewelryGem), "Базовая огранка", "Ограненный Изумруд Точности (+5% HCI) [От 0.0]",
-				0.0, 100.0, typeof(Emerald), "Неограненный изумруд", 3, "Вам не хватает изумрудов.");
-			AddRes(index, typeof(IronIngot), "Железные слитки", 5, "Нужно железо для оправы.");
-			SetData(index, "emerald");
-			AddCreateItem(index, (from, craftItem, tool) =>
-			{
-				if (!CheckRequiredSkill(from, 0.0, typeof(Emerald), 3, typeof(IronIngot), 5))
-					return null;
-
-				double jew = GetJewelrySkill(from);
-				double baseQuality = jew <= 10.0 ? 0.5 : 0.5 + ((jew - 10.0) * 0.02);
-				double quality = ApplyMetalBonus(baseQuality, typeof(IronIngot));
-				return new JewelryGem("emerald", quality, 0x1EA7, 1168);
-			});
-
-			// Алмаз Защиты (+5% DCI) — от 5.0
-			index = AddCraft(typeof(JewelryGem), "Базовая огранка", "Ограненный Алмаз Защиты (+5% DCI) [От 5.0]", 0.0,
-				100.0, typeof(Diamond), "Неограненный алмаз", 3, "Вам не хватает алмазов.");
-			AddRes(index, typeof(IronIngot), "Железные слитки", 5, "Нужно железо для оправы.");
-			SetData(index, "diamond");
-			AddCreateItem(index, (from, craftItem, tool) =>
-			{
-				if (!CheckRequiredSkill(from, 5.0, typeof(Diamond), 3, typeof(IronIngot), 5))
-					return null;
-
-				double jew = GetJewelrySkill(from);
-				double baseQuality = jew <= 10.0 ? 0.5 : 0.5 + ((jew - 10.0) * 0.02);
-				double quality = ApplyMetalBonus(baseQuality, typeof(IronIngot));
-				return new JewelryGem("diamond", quality, 0x1EA7, 1150);
-			});
-
-			// Цитрин Выносливости (+5 Stamina Regen + 30 Luck) — от 10.0
-			index = AddCraft(typeof(JewelryGem), "Базовая огранка",
-				"Ограненный Цитрин Выносливости (+5 Stam Regen / +30 Luck) [От 10.0]", 0.0, 100.0, typeof(Citrine),
-				"Неограненный цитрин", 3, "Вам не хватает цитринов.");
-			AddRes(index, typeof(IronIngot), "Железные слитки", 5, "Нужно железо для оправы.");
-			SetData(index, "citrine");
-			AddCreateItem(index, (from, craftItem, tool) =>
-			{
-				if (!CheckRequiredSkill(from, 10.0, typeof(Citrine), 3, typeof(IronIngot), 5))
-					return null;
-
-				double jew = GetJewelrySkill(from);
-				double baseQuality = jew <= 15.0 ? 0.5 : 0.5 + ((jew - 15.0) * 0.02);
-				double quality = ApplyMetalBonus(baseQuality, typeof(IronIngot));
-				return new JewelryGem("citrine", quality, 0x1EA7, 1166);
-			});
-
-			// Янтарь Снабжения (+10% LRC) — от 10.0
-			index = AddCraft(typeof(JewelryGem), "Базовая огранка", "Ограненный Янтарь Снабжения (+10% LRC) [От 10.0]",
-				0.0, 100.0, typeof(Amber), "Неограненный янтарь", 3, "Вам не хватает янтаря.");
-			AddRes(index, typeof(IronIngot), "Железные слитки", 5, "Нужно железо для оправы.");
-			SetData(index, "amber");
-			AddCreateItem(index, (from, craftItem, tool) =>
-			{
-				if (!CheckRequiredSkill(from, 10.0, typeof(Amber), 3, typeof(IronIngot), 5))
-					return null;
-
-				double jew = GetJewelrySkill(from);
-				double mag = from.Skills[SkillName.Magery].Value;
-				double avg = (jew + mag) / 2.0;
-				double baseQuality = avg <= 15.0 ? 0.5 : 0.5 + ((avg - 15.0) * 0.02);
-				double quality = ApplyMetalBonus(baseQuality, typeof(IronIngot));
-				return new JewelryGem("amber", quality, 0x1EA7, 1170);
-			});
-
+			AddTier1Gem("perfectemerald", "Совершенный Изумруд Регенерации (+3 HP Regen)", 40.0, typeof(PerfectEmerald),
+				"Совершенный изумруд", 2, 8, 1150, SkillName.Anatomy);
+			AddTier1Gem("darksapphire", "Тёмный Сапфир Потока (+3 Mana Regen)", 40.0, typeof(DarkSapphire),
+				"Тёмный сапфир", 2, 8, 1240, SkillName.Meditation);
+			AddTier1Gem("bluediamond", "Голубой Алмаз Времени (+1 FC)", 45.0, typeof(BlueDiamond), "Голубой алмаз", 2,
+				8, 1266, SkillName.Magery);
+			AddTier1Gem("turquoise", "Бирюза Грома (35% Hit Lightning)", 45.0, typeof(Turquoise), "Драгоценная бирюза",
+				2, 8, 1315, SkillName.Tactics);
+			AddTier1Gem("ecrucitrine", "Экру-Цитрин Знахаря (+50% Enhance Potions)", 45.0, typeof(EcruCitrine),
+				"Редкий экру-цитрин", 2, 8, 1166, SkillName.Alchemy);
+			AddTier1Gem("whitepearl", "Белая Жемчужина Стремительности (+10% SSI)", 45.0, typeof(WhitePearl),
+				"Белая жемчужина", 2, 8, 1153, SkillName.Tactics);
+			AddTier1Gem("brilliantamber", "Сияющий Янтарь Чародея (+1 FCR / +10% SDI)", 45.0, typeof(BrilliantAmber),
+				"Сияющий янтарь", 2, 8, 1281, SkillName.EvalInt);
+			AddTier1Gem("firerubyslayer", "Огненный Рубин Истребителя (+20% DI / +10% HCI)", 50.0, typeof(FireRuby),
+				"Огненный рубин", 2, 10, 1359, SkillName.Tactics);
 
 			// =========================================================================
-			// 💎 КАТЕГОРИЯ 2: ПРОДВИНУТАЯ ОГРАНКА (ОТ 20.0 / 25.0 + БОНУС ЗОЛОТА +15%)
+			// 🔵 КАТЕГОРИЯ 2: СИНТЕЗ ТИРА II (3 КАМНЯ ТИРА I + СЛИТКИ ОПРАВЫ, ОТ 25.0)
 			// =========================================================================
+			RegisterAllFusionRecipesForTier("Синтез: Тир II (x1.5)", 1, 25.0, 8);
 
-			// Рубин Урона (+15% DI)
-			index = AddCraft(typeof(JewelryGem), "Продвинутая огранка", "Ограненный Рубин Урона (+15% DI) [От 20.0]",
-				0.0, 100.0, typeof(Ruby), "Неограненный рубин", 5, "Вам не хватает рубинов.");
-			AddRes(index, typeof(GoldIngot), "Золотые слитки", 10, "Нужно золото для благородной оправы.");
-			AddRecipe(index, (int)JewelryRecipes.RubyDI);
-			SetData(index, "ruby");
-			AddCreateItem(index, (from, craftItem, tool) =>
-			{
-				if (!CheckRequiredSkill(from, 20.0, typeof(Ruby), 5, typeof(GoldIngot), 10))
-					return null;
-				double jew = GetJewelrySkill(from);
-				double tac = from.Skills[SkillName.Tactics].Value;
-				double avg = (jew + tac) / 2.0;
-				double baseQuality = avg <= 20.0 ? 0.5 : 0.5 + ((avg - 20.0) * 0.025);
-				double quality = ApplyMetalBonus(baseQuality, typeof(GoldIngot));
-				return new JewelryGem("ruby", quality, 0x1EA7, 1157);
-			});
-			// Аметист Тайных Сил (-5% Lower Mana Cost)
-			index = AddCraft(typeof(JewelryGem), "Продвинутая огранка",
-				"Ограненный Аметист Экономии (-5% LMC) [От 20.0]", 0.0, 100.0, typeof(Amethyst), "Неограненный аметист",
-				5, "Вам не хватает аметистов.");
-			AddRes(index, typeof(GoldIngot), "Золотые слитки", 10, "Нужно золото для оправы.");
-			AddRecipe(index, (int)JewelryRecipes.AmethystLMC);
-			SetData(index, "amethyst");
-			AddCreateItem(index, (from, craftItem, tool) =>
-			{
-				if (!CheckRequiredSkill(from, 20.0, typeof(Amethyst), 5, typeof(GoldIngot), 10))
-					return null;
-				double jew = GetJewelrySkill(from);
-				double eval = from.Skills[SkillName.EvalInt].Value;
-				double avg = (jew + eval) / 2.0;
-				double baseQuality = avg <= 20.0 ? 0.5 : 0.5 + ((avg - 20.0) * 0.025);
-				double quality = ApplyMetalBonus(baseQuality, typeof(GoldIngot));
-				return new JewelryGem("amethyst", quality, 0x1EA7, 1162);
-			});
-			// Турмалин Скорости (+5% SSI)
-			index = AddCraft(typeof(JewelryGem), "Продвинутая огранка",
-				"Ограненный Турмалин Скорости (+5% SSI) [От 25.0]", 0.0, 100.0, typeof(Tourmaline),
-				"Неограненный турмалин", 5, "Вам не хватает турмалинов.");
-			AddRes(index, typeof(GoldIngot), "Золотые слитки", 10, "Нужно золото для оправы.");
-			AddRecipe(index, (int)JewelryRecipes.TourmalineSSI);
-			SetData(index, "tourmaline");
-			AddCreateItem(index, (from, craftItem, tool) =>
-			{
-				if (!CheckRequiredSkill(from, 25.0, typeof(Tourmaline), 5, typeof(GoldIngot), 10))
-					return null;
-				double jew = GetJewelrySkill(from);
-				double tac = from.Skills[SkillName.Tactics].Value;
-				double avg = (jew + tac) / 2.0;
-				double baseQuality = avg <= 25.0 ? 0.5 : 0.5 + ((avg - 25.0) * 0.025);
-				double quality = ApplyMetalBonus(baseQuality, typeof(GoldIngot));
-				return new JewelryGem("tourmaline", quality, 0x1EA7, 1190);
-			});
-			// Звёздный Сапфир Жизни (+8 Max HP)
-			index = AddCraft(typeof(JewelryGem), "Продвинутая огранка", "Звёздный Сапфир Жизни (+8 Max HP) [От 25.0]",
-				0.0, 100.0, typeof(StarSapphire), "Неограненный звёздный сапфир", 4,
-				"Вам не хватает звёздных сапфиров.");
-			AddRes(index, typeof(GoldIngot), "Золотые слитки", 12, "Нужно золото для оправы.");
-			AddRecipe(index, (int)JewelryRecipes.StarSapphireHPI);
-			SetData(index, "starsapphire");
-			AddCreateItem(index, (from, craftItem, tool) =>
-			{
-				if (!CheckRequiredSkill(from, 25.0, typeof(StarSapphire), 4, typeof(GoldIngot), 12))
-					return null;
-				double jew = GetJewelrySkill(from);
-				double anat = from.Skills[SkillName.Anatomy].Value;
-				double avg = (jew + anat) / 2.0;
-				double baseQuality = avg <= 25.0 ? 0.5 : 0.5 + ((avg - 25.0) * 0.025);
-				double quality = ApplyMetalBonus(baseQuality, typeof(GoldIngot));
-				return new JewelryGem("starsapphire", quality, 0x1EA7, 1202);
-			});
 			// =========================================================================
-			// 👑 КАТЕГОРИЯ 3: МИСТИЧЕСКАЯ ЮВЕЛИРКА (ОТ 60.0 НАВЫКА + БОНУС МЕТАЛЛОВ)
+			// 🟣 КАТЕГОРИЯ 3: СИНТЕЗ ТИРА III (3 КАМНЯ ТИРА II + СЛИТКИ ОПРАВЫ, ОТ 55.0)
 			// =========================================================================
-			// Совершенный Изумруд Регенерации (+3 HP Regen)
-			index = AddCraft(typeof(JewelryGem), "Мистическая огранка",
-				"Совершенный Изумруд Регенерации (+3 HP Regen) [От 60.0]", 0.0, 100.0, typeof(PerfectEmerald),
-				"Совершенный изумруд", 2, "Требуется редкий совершенный изумруд.");
-			AddRes(index, typeof(GoldIngot), "Золотые слитки", 15, "Нужно золото высшей пробы.");
-			AddRecipe(index, (int)JewelryRecipes.PerfectEmeraldRegen);
-			SetData(index, "perfectemerald");
-			AddCreateItem(index, (from, craftItem, tool) =>
+			RegisterAllFusionRecipesForTier("Синтез: Тир III (x2.15)", 2, 55.0, 12);
+
+			// =========================================================================
+			// 🟡 КАТЕГОРИЯ 4: СИНТЕЗ ТИРА IV (3 КАМНЯ ТИРА III + СЛИТКИ ОПРАВЫ, ОТ 85.0)
+			// =========================================================================
+			RegisterAllFusionRecipesForTier("Синтез: Тир IV (x3.0)", 3, 85.0, 16);
+
+			// =========================================================================
+			// 🛡️ КАТЕГОРИЯ 5: КАМНИ СТОЙКОСТИ И ОСКОЛОК ВАМПИРИЗМА
+			// =========================================================================
+			AddTier1Gem("physical_resist", "Жемчужина Физической Стойкости", 60.0, typeof(WhitePearl),
+				"Белая жемчужина", 3, 10, 1153, SkillName.Parry, "Камни стойкости");
+			AddTier1Gem("fire_resist", "Огненный Рубин Стойкости", 60.0, typeof(FireRuby), "Огненный рубин", 3, 10,
+				1175, SkillName.MagicResist, "Камни стойкости");
+			AddTier1Gem("cold_resist", "Сапфир Ледяной Стойкости", 55.0, typeof(Sapphire), "Неограненный сапфир", 5, 10,
+				1144, SkillName.MagicResist, "Камни стойкости");
+			AddTier1Gem("poison_resist", "Изумруд Ядовитой Стойкости", 55.0, typeof(Emerald), "Неограненный изумруд", 5,
+				10, 1168, SkillName.MagicResist, "Камни стойкости");
+			AddTier1Gem("energy_resist", "Бирюза Энергетической Стойкости", 60.0, typeof(Turquoise),
+				"Драгоценная бирюза", 3, 10, 1315, SkillName.MagicResist, "Камни стойкости");
+
+			int vampIdx = AddCraft(typeof(JewelryGem), "Камни стойкости",
+				"Осколок Вампиризма (20% Hit Leech) [От 65.0]", 0.0, 100.0, typeof(IronIngot),
+				"Слитки для оправы (выбираются в меню)", 10, "Не хватает слитков.");
+			AddRes(vampIdx, typeof(FireRuby), "Огненный рубин", 3, "Требуется огненный рубин.");
+			AddRes(vampIdx, typeof(DaemonBlood), "Кровь демона", 15, "Нужна кровь демона.");
+			AddCreateItem(vampIdx, (from, craftItem, tool) =>
 			{
-				if (!CheckRequiredSkill(from, 60.0, typeof(PerfectEmerald), 2, typeof(GoldIngot), 15))
-					return null;
-				double jew = GetJewelrySkill(from);
-				double anat = from.Skills[SkillName.Anatomy].Value;
-				double avg = (jew + anat) / 2.0;
-				double baseQuality = avg <= 60.0 ? 0.5 : 0.5 + ((avg - 60.0) * 0.035);
-				double quality = ApplyMetalBonus(baseQuality, typeof(GoldIngot));
-				return new JewelryGem("perfectemerald", quality, 0x1EA7, 1150);
-			});
-			// Тёмный Сапфир Потока (+3 Mana Regen)
-			index = AddCraft(typeof(JewelryGem), "Мистическая огранка",
-				"Тёмный Сапфир Потока (+3 Mana Regen) [От 60.0]", 0.0, 100.0, typeof(DarkSapphire), "Тёмный сапфир", 2,
-				"Требуется редкий тёмный сапфир.");
-			AddRes(index, typeof(GoldIngot), "Золотые слитки", 15, "Нужно золото высшей пробы.");
-			AddRecipe(index, (int)JewelryRecipes.DarkSapphireManaRegen);
-			SetData(index, "darksapphire");
-			AddCreateItem(index, (from, craftItem, tool) =>
-			{
-				if (!CheckRequiredSkill(from, 60.0, typeof(DarkSapphire), 2, typeof(GoldIngot), 15))
-					return null;
-				double jew = GetJewelrySkill(from);
-				double med = from.Skills[SkillName.Meditation].Value;
-				double avg = (jew + med) / 2.0;
-				double baseQuality = avg <= 60.0 ? 0.5 : 0.5 + ((avg - 60.0) * 0.035);
-				double quality = ApplyMetalBonus(baseQuality, typeof(GoldIngot));
-				return new JewelryGem("darksapphire", quality, 0x1EA7, 1240);
-			});
-			// Голубой Алмаз Времени (+1 Faster Casting) — Бонус Верита +30%
-			index = AddCraft(typeof(JewelryGem), "Мистическая огранка",
-				"Голубой Алмаз Времени (+1 Faster Casting) [От 65.0]", 0.0, 100.0, typeof(BlueDiamond), "Голубой алмаз",
-				2, "Требуется редкий голубой алмаз.");
-			AddRes(index, typeof(VeriteIngot), "Слитки верита", 10, "Нужна тугоплавкая оправа из верита.");
-			AddRecipe(index, (int)JewelryRecipes.BlueDiamondCasting);
-			SetData(index, "bluediamond");
-			AddCreateItem(index, (from, craftItem, tool) =>
-			{
-				if (!CheckRequiredSkill(from, 65.0, typeof(BlueDiamond), 2, typeof(VeriteIngot), 10))
-					return null;
-				double jew = GetJewelrySkill(from);
-				double mag = from.Skills[SkillName.Magery].Value;
-				double avg = (jew + mag) / 2.0;
-				double baseQuality = avg <= 65.0 ? 0.5 : 0.5 + ((avg - 65.0) * 0.035);
-				double quality = ApplyMetalBonus(baseQuality, typeof(VeriteIngot));
-				return new JewelryGem("bluediamond", quality, 0x1EA7, 1266);
-			});
-			// Пронзающая Бирюза Грома (35% Hit Lightning) — Бонус Валорита +50%
-			index = AddCraft(typeof(JewelryGem), "Мистическая огранка",
-				"Пронзающая Бирюза Грома (35% Hit Lightning) [От 65.0]", 0.0, 100.0, typeof(Turquoise),
-				"Драгоценная бирюза", 3, "Требуется бирюза.");
-			AddRes(index, typeof(ValoriteIngot), "Слитки валорита", 10, "Нужна валоритовая оправа для проводимости.");
-			AddRecipe(index, (int)JewelryRecipes.TurquoiseCrit);
-			SetData(index, "turquoise");
-			AddCreateItem(index, (from, craftItem, tool) =>
-			{
-				if (!CheckRequiredSkill(from, 65.0, typeof(Turquoise), 3, typeof(ValoriteIngot), 10))
-					return null;
-				double jew = GetJewelrySkill(from);
-				double tactics = from.Skills[SkillName.Tactics].Value;
-				double avg = (jew + tactics) / 2.0;
-				double baseQuality = avg <= 65.0 ? 0.5 : 0.5 + ((avg - 65.0) * 0.035);
-				double quality = ApplyMetalBonus(baseQuality, typeof(ValoriteIngot));
-				return new JewelryGem("turquoise", quality, 0x1EA7, 1315);
-			});
-			// Экру-Цитрин Знахаря (+50% Enhance Potions) — Бонус Золота +15%
-			index = AddCraft(typeof(JewelryGem), "Мистическая огранка",
-				"Экру-Цитрин Знахаря (+50% Enhance Potions) [От 65.0]", 0.0, 100.0, typeof(EcruCitrine),
-				"Редкий экру-цитрин", 2, "Требуется экру-цитрин.");
-			AddRes(index, typeof(GoldIngot), "Золотые слитки", 20, "Нужно много золота.");
-			AddRecipe(index, (int)JewelryRecipes.EcruCitrinePot);
-			SetData(index, "ecrucitrine");
-			AddCreateItem(index, (from, craftItem, tool) =>
-			{
-				if (!CheckRequiredSkill(from, 65.0, typeof(EcruCitrine), 2, typeof(GoldIngot), 20))
-					return null;
-				double jew = GetJewelrySkill(from);
-				double alch = from.Skills[SkillName.Alchemy].Value;
-				double avg = (jew + alch) / 2.0;
-				double baseQuality = avg <= 65.0 ? 0.5 : 0.5 + ((avg - 65.0) * 0.035);
-				double quality = ApplyMetalBonus(baseQuality, typeof(GoldIngot));
-				return new JewelryGem("ecrucitrine", quality, 0x1EA7, 1166);
-			});
-			// Белая Жемчужина Стремительности (+10% SSI) — Бонус Верита +30%
-			index = AddCraft(typeof(JewelryGem), "Мистическая огранка",
-				"Белая Жемчужина Стремительности (+10% SSI) [От 65.0]", 0.0, 100.0, typeof(WhitePearl),
-				"Белая жемчужина", 2, "Требуется редкая белая жемчужина.");
-			AddRes(index, typeof(VeriteIngot), "Слитки верита", 10, "Нужна легкая оправа из верита.");
-			AddRecipe(index, (int)JewelryRecipes.WhitePearlSSI);
-			SetData(index, "whitepearl");
-			AddCreateItem(index, (from, craftItem, tool) =>
-			{
-				if (!CheckRequiredSkill(from, 65.0, typeof(WhitePearl), 2, typeof(VeriteIngot), 10))
-					return null;
-				double jew = GetJewelrySkill(from);
-				double fish = from.Skills[SkillName.Fishing].Value;
-				double avg = (jew + Math.Max(jew, fish)) / 2.0;
-				double baseQuality = avg <= 65.0 ? 0.5 : 0.5 + ((avg - 65.0) * 0.035);
-				double quality = ApplyMetalBonus(baseQuality, typeof(VeriteIngot));
-				return new JewelryGem("whitepearl", quality, 0x1EA7, 1153);
-			});
-			// Сияющий Янтарь Чародея (+1 FCR / +10% SDI) — Бонус Золота +15%
-			index = AddCraft(typeof(JewelryGem), "Мистическая огранка",
-				"Сияющий Янтарь Чародея (+1 FCR / +10% SDI) [От 65.0]", 0.0, 100.0, typeof(BrilliantAmber),
-				"Сияющий янтарь", 2, "Требуется редкий сияющий янтарь.");
-			AddRes(index, typeof(GoldIngot), "Золотые слитки", 15, "Нужно золото для усиления магии.");
-			AddRecipe(index, (int)JewelryRecipes.BrilliantAmberFCR);
-			SetData(index, "brilliantamber");
-			AddCreateItem(index, (from, craftItem, tool) =>
-			{
-				if (!CheckRequiredSkill(from, 65.0, typeof(BrilliantAmber), 2, typeof(GoldIngot), 15))
-					return null;
-				double jew = GetJewelrySkill(from);
-				double eval = from.Skills[SkillName.EvalInt].Value;
-				double avg = (jew + eval) / 2.0;
-				double baseQuality = avg <= 65.0 ? 0.5 : 0.5 + ((avg - 65.0) * 0.035);
-				double quality = ApplyMetalBonus(baseQuality, typeof(GoldIngot));
-				return new JewelryGem("brilliantamber", quality, 0x1EA7, 1281);
-			});
-			// МИСТИЧЕСКИЙ ОСКОЛОК ВАМПИРИЗМА (20% Hit Leech)
-			index = AddCraft(typeof(JewelryGem), "Мистическая огранка",
-				"Мистический Осколок Вампиризма (20% Hit Leech) [От 75.0]", 0.0, 100.0, typeof(FireRuby),
-				"Основа из огненного рубина", 3, "Требуется огненный рубин для удержания душ.");
-			AddRes(index, typeof(DaemonBlood), "Кровь древнего демона", 20, "Нужна кровь демона.");
-			Type curseShard = ScriptCompiler.FindTypeByName("CurseShardCraftable");
-			if (curseShard != null) AddRes(index, curseShard, "Осколок Скверны", 5, "Вам не хватает осколков скверны.");
-			Type arcaneDust = ScriptCompiler.FindTypeByName("ArcaneDust");
-			if (arcaneDust != null)
-				AddRes(index, arcaneDust, "Арканическая пыль", 15, "Нужна арканическая пыль для связки.");
-			AddRecipe(index, (int)JewelryRecipes.VampiricShard);
-			SetData(index, "vamp_shard");
-			AddCreateItem(index, (from, craftItem, tool) =>
-			{
-				if (!CheckRequiredSkill(from, 75.0, typeof(FireRuby), 3, typeof(DaemonBlood), 20))
+				Type selectedIngot = GetSelectedIngotType(from);
+				if (!CheckRequiredSkill(from, 65.0, typeof(FireRuby), 3, selectedIngot, 10, tool, "vamp_shard"))
 					return null;
 				double jew = GetJewelrySkill(from);
 				double necro = from.Skills[SkillName.Necromancy].Value;
 				double avg = (jew + necro) / 2.0;
-				double quality = avg <= 75.0 ? 0.5 : 0.5 + ((avg - 75.0) * 0.04);
-				return new JewelryGem("vamp_shard", quality, 0x1EA7, 1175);
+				double baseQuality = avg <= 65.0 ? 0.6 : 0.6 + ((avg - 65.0) * 0.03);
+				double resMult = CalculateResonanceMultiplier(from, "vamp_shard", selectedIngot, out bool hasRes,
+					out string metalName);
+				if (hasRes)
+				{
+					from.SendMessage(0x35, $"[Магический резонанс!] Оправа ({metalName}) усилила Осколок Вампиризма!");
+					from.FixedParticles(0x373A, 10, 15, 5018, EffectLayer.Waist);
+				}
+
+				return new JewelryGem("vamp_shard", baseQuality * resMult, 0x1EA7, 1175, 1, metalName, hasRes);
 			});
-			// Огненный Рубин Истребителя — Бонус Валорита +50%
-			index = AddCraft(typeof(JewelryGem), "Мистическая огранка",
-				"Огненный Рубин Истребителя (+20% Weapon Damage / +10% HCI) [От 70.0]", 0.0, 100.0, typeof(FireRuby),
-				"Редкий огненный рубин", 3, "Требуется редкий огненный рубин.");
-			AddRes(index, typeof(ValoriteIngot), "Слитки валорита", 10, "Нужна оправа из валорита.");
-			AddRes(index, typeof(DaemonBlood), "Кровь демона", 10, "Нужна кровь демона для закалки.");
-			AddRecipe(index, (int)JewelryRecipes.FireRubySlayer);
-			SetData(index, "firerubyslayer");
-			AddCreateItem(index, (from, craftItem, tool) =>
+// =========================================================================
+// 💍 КАТЕГОРИЯ 6: ЮВЕЛИРНЫЕ ИЗДЕЛИЯ
+// =========================================================================
+			AddJewelryCraft(typeof(GoldRing), "Кольцо Точности (От 10.0)", 10.0, "emerald", "Изумруд Точности", 4, 1168,
+				(item, q) =>
+				{
+					item.Name = "Кольцо Точности [Ювелирное изделие]";
+					((GoldRing)item).Attributes.AttackChance = (int)Math.Max(1, Math.Round(5.0 * q));
+				});
+			AddJewelryCraft(typeof(GoldBracelet), "Браслет Защиты (От 10.0)", 10.0, "diamond", "Алмаз Защиты", 4, 1150,
+				(item, q) =>
+				{
+					item.Name = "Браслет Защиты [Ювелирное изделие]";
+					((GoldBracelet)item).Attributes.DefendChance = (int)Math.Max(1, Math.Round(5.0 * q));
+				});
+			AddJewelryCraft(typeof(GoldNecklace), "Амулет Живительного Сияния (От 50.0)", 50.0, "perfectemerald",
+				"Совершенный Изумруд Регенерации", 10, 1150, (item, q) =>
+				{
+					item.Name = "Амулет Живительного Сияния [Ювелирный Артефакт]";
+					((GoldNecklace)item).Attributes.BonusHits = (int)Math.Round(15.0 * q);
+					((GoldNecklace)item).Attributes.RegenHits = (int)Math.Round(3.0 * q);
+				});
+			AddJewelryCraft(typeof(GoldRing), "Кольцо Астральной Силы (От 50.0)", 50.0, "darksapphire",
+				"Тёмный Сапфир Потока", 10, 1240, (item, q) =>
+				{
+					item.Name = "Кольцо Астральной Силы [Ювелирный Артефакт]";
+					((GoldRing)item).Attributes.BonusMana = (int)Math.Round(20.0 * q);
+					((GoldRing)item).Attributes.RegenMana = (int)Math.Round(4.0 * q);
+				});
+			AddJewelryCraft(typeof(GoldBracelet), "Браслет Первобытной Бури (От 60.0)", 60.0, "turquoise",
+				"Бирюза Грома", 12, 1315, (item, q) =>
+				{
+					item.Name = "Браслет Первобытной Бури [Ювелирный Артефакт]";
+					((GoldBracelet)item).Attributes.WeaponDamage = (int)Math.Round(20.0 * q);
+					((GoldBracelet)item).Attributes.SpellDamage = (int)Math.Round(15.0 * q);
+				});
+			AddJewelryCraft(typeof(GoldEarrings), "Серьги Кровавого Графа (От 60.0)", 60.0, "vamp_shard",
+				"Осколок Вампиризма", 10, 1175, (item, q) =>
+				{
+					item.Name = "Серьги Кровавого Графа [Ювелирный Артефакт]";
+					((GoldEarrings)item).Attributes.RegenHits = (int)Math.Round(5.0 * q);
+					((GoldEarrings)item).Attributes.AttackChance = (int)Math.Round(15.0 * q);
+				});
+		}
+
+		private void AddTier1Gem(string effect, string displayName, double reqSkill, Type rawGemType, string rawGemName,
+			int gemCount, int ingotCount, int hue, SkillName secondarySkill,
+			string category = "Первичная огранка (Тир I)")
+		{
+			int idx = AddCraft(typeof(JewelryGem), category, $"{displayName} [От {reqSkill:F1}]", 0.0, 100.0,
+				typeof(IronIngot), "Слитки оправы (выбираются в меню)", ingotCount, "Не хватает слитков для оправы.");
+			AddRes(idx, rawGemType, rawGemName, gemCount, $"Не хватает камней ({rawGemName}).");
+			AddCreateItem(idx, (from, craftItem, tool) =>
 			{
-				if (!CheckRequiredSkill(from, 70.0, typeof(FireRuby), 3, typeof(ValoriteIngot), 10))
+				Type selectedIngot = GetSelectedIngotType(from);
+				if (!CheckRequiredSkill(from, reqSkill, rawGemType, gemCount, selectedIngot, ingotCount, tool, effect))
 					return null;
 				double jew = GetJewelrySkill(from);
-				double tac = from.Skills[SkillName.Tactics].Value;
-				double avg = (jew + tac) / 2.0;
-				double baseQuality = avg <= 70.0 ? 0.5 : 0.5 + ((avg - 70.0) * 0.04);
-				double quality = ApplyMetalBonus(baseQuality, typeof(ValoriteIngot));
-				return new JewelryGem("firerubyslayer", quality, 0x1EA7, 1359);
-			});
-			// =========================================================================
-			// 🛡️ КАМНИ СТОЙКОСТИ (ОТ 90.0 / 95.0 НАВЫКА + БОНУС ЗОЛОТА +15%)
-			// =========================================================================
-			AddResistCapGem("physical_resist", "Жемчужина Физической Стойкости", "физический урон",
-				typeof(WhitePearl), "Белая жемчужина", 95.0, (int)JewelryRecipes.PhysicalResistGem, 1153);
-			AddResistCapGem("fire_resist", "Огненный Рубин Стойкости", "огонь",
-				typeof(FireRuby), "Основа из огненного рубина", 95.0, (int)JewelryRecipes.FireResistGem, 1175);
-			AddResistCapGem("cold_resist", "Сапфир Ледяной Стойкости", "холод",
-				typeof(Sapphire), "Неограненный сапфир", 90.0, (int)JewelryRecipes.ColdResistGem, 1144);
-			AddResistCapGem("poison_resist", "Изумруд Ядовитой Стойкости", "яд",
-				typeof(Emerald), "Неограненный изумруд", 90.0, (int)JewelryRecipes.PoisonResistGem, 1168);
-			AddResistCapGem("energy_resist", "Бирюза Энергетической Стойкости", "энергию",
-				typeof(Turquoise), "Драгоценная бирюза", 95.0, (int)JewelryRecipes.EnergyResistGem, 1315);
-			// =========================================================================
-			// 💍 КАТЕГОРИЯ 4: СОЗДАНИЕ ВЫСШИХ УКРАШЕНИЙ (ОТ 80.0 / 85.0 НАВЫКА)
-			// =========================================================================
-			// 1. Амулет Жизни
-			index = AddCraft(typeof(GoldNecklace), "Кастомные украшения",
-				"Амулет Живительного Сияния (Эпический Амулет) [От 80.0]", 0.0, 100.0, typeof(GoldIngot),
-				"Золотые слитки", 15, "Вам не хватает золота.");
-			AddRes(index, typeof(JewelryGem), "Совершенный Изумруд Регенерации", 1,
-				"Требуется Совершенный Изумруд Регенерации!");
-			AddRecipe(index, (int)JewelryRecipes.AmuletOfLife);
-			AddCreateItem(index, (from, craftItem, tool) =>
-			{
-				if (!PrepareSpecificGemForConsume(from, 80.0, "perfectemerald", "Совершенный Изумруд Регенерации",
-					    typeof(GoldIngot), 15, out double q))
-					return null;
-				GoldNecklace necklace = new GoldNecklace();
-				necklace.Name = "Амулет Живительного Сияния [Ювелирный Артефакт]";
-				necklace.Hue = 1150;
-				necklace.Attributes.BonusHits = (int)Math.Round(15.0 * q);
-				necklace.Attributes.RegenHits = (int)Math.Round(3.0 * q);
-				return necklace;
-			});
-			// 2. Кольцо Астральной Силы
-			index = AddCraft(typeof(GoldRing), "Кастомные украшения",
-				"Кольцо Астральной Силы (Эпическое Кольцо) [От 80.0]", 0.0, 100.0, typeof(GoldIngot), "Золотые слитки",
-				12, "Вам не хватает золота.");
-			AddRes(index, typeof(JewelryGem), "Тёмный Сапфир Потока", 1, "Требуется Тёмный Сапфир Потока!");
-			AddRecipe(index, (int)JewelryRecipes.RingOfAstralPower);
-			AddCreateItem(index, (from, craftItem, tool) =>
-			{
-				if (!PrepareSpecificGemForConsume(from, 80.0, "darksapphire", "Тёмный Сапфир Потока", typeof(GoldIngot),
-					    12, out double q))
-					return null;
-				GoldRing ring = new GoldRing();
-				ring.Name = "Кольцо Астральной Силы [Ювелирный Артефакт]";
-				ring.Hue = 1240;
-				ring.Attributes.BonusMana = (int)Math.Round(20.0 * q);
-				ring.Attributes.RegenMana = (int)Math.Round(4.0 * q);
-				return ring;
-			});
-			// 3. Браслет Первобытной Бури
-			index = AddCraft(typeof(GoldBracelet), "Кастомные украшения",
-				"Браслет Первобытной Бури (Эпический Браслет) [От 85.0]", 0.0, 100.0, typeof(VeriteIngot),
-				"Слитки верита", 15, "Вам не хватает верита.");
-			AddRes(index, typeof(JewelryGem), "Пронзающая Бирюза Грома", 1, "Требуется Бирюза Грома!");
-			AddRecipe(index, (int)JewelryRecipes.BraceletOfStorms);
-			AddCreateItem(index, (from, craftItem, tool) =>
-			{
-				if (!PrepareSpecificGemForConsume(from, 85.0, "turquoise", "Бирюза Грома", typeof(VeriteIngot), 15,
-					    out double q))
-					return null;
-				GoldBracelet bracelet = new GoldBracelet();
-				bracelet.Name = "Браслет Первобытной Бури [Ювелирный Артефакт]";
-				bracelet.Hue = 1315;
-				bracelet.Attributes.WeaponDamage = (int)Math.Round(20.0 * q);
-				bracelet.Attributes.SpellDamage = (int)Math.Round(15.0 * q);
-				return bracelet;
-			});
-			// 4. Серьги Кровавого Графа
-			index = AddCraft(typeof(GoldEarrings), "Кастомные украшения",
-				"Серьги Кровавого Графа (Эпические Серьги) [От 85.0]", 0.0, 100.0, typeof(GoldIngot), "Золотые слитки",
-				10, "Вам не хватает золота.");
-			AddRes(index, typeof(JewelryGem), "Мистический Осколок Вампиризма", 1, "Требуется Осколок Вампиризма!");
-			AddRecipe(index, (int)JewelryRecipes.EarringsOfVampire);
-			AddCreateItem(index, (from, craftItem, tool) =>
-			{
-				if (!PrepareSpecificGemForConsume(from, 85.0, "vamp_shard", "Осколок Вампиризма", typeof(GoldIngot), 10,
-					    out double q))
-					return null;
-				GoldEarrings earrings = new GoldEarrings();
-				earrings.Name = "Серьги Кровавого Графа [Ювелирный Артефакт]";
-				earrings.Hue = 1175;
-				earrings.Attributes.RegenHits = (int)Math.Round(5.0 * q);
-				earrings.Attributes.AttackChance = (int)Math.Round(15.0 * q);
-				return earrings;
-			});
-			// 5. Талисман Дикого Знахаря
-			index = AddCraft(typeof(BaseTalisman), "Кастомные украшения",
-				"Талисман Дикого Знахаря (Эпический Талисман) [От 85.0]", 0.0, 100.0, typeof(IronIngot),
-				"Железные слитки", 5, "Вам не хватает железа.");
-			AddRes(index, typeof(JewelryGem), "Экру-Цитрин Знахаря", 1, "Требуется Экру-Цитрин Знахаря!");
-			AddRecipe(index, (int)JewelryRecipes.TalismanOfFortune);
-			AddCreateItem(index, (from, craftItem, tool) =>
-			{
-				if (!PrepareSpecificGemForConsume(from, 85.0, "ecrucitrine", "Экру-Цитрин Знахаря", typeof(IronIngot),
-					    5, out double q))
-					return null;
-				BaseTalisman talisman = new BaseTalisman(0x2F5B);
-				talisman.Name = "Талисман Дикого Знахаря [Ювелирный Артефакт]";
-				talisman.Hue = 1166;
-				talisman.Attributes.EnhancePotions = (int)Math.Round(50.0 * q);
-				talisman.Attributes.Luck = (int)Math.Round(300.0 * q);
-				return talisman;
-			});
-			// =========================================================================
-			// 💍 БАЗОВЫЕ УКРАШЕНИЯ С ИНКРУСТАЦИЕЙ (ОТ 10.0 / 15.0 НАВЫКА)
-			// =========================================================================
-			// 1. Кольцо Точности
-			index = AddCraft(typeof(GoldRing), "Базовая огранка", "Кольцо Точности (Начальное украшение) [От 10.0]",
-				0.0, 100.0, typeof(IronIngot), "Железные слитки", 4, "Вам не хватает железа.");
-			AddRes(index, typeof(JewelryGem), "Ограненный Изумруд Точности", 1,
-				"Требуется ограненный Изумруд Точности!");
-			AddCreateItem(index, (from, craftItem, tool) =>
-			{
-				if (!PrepareSpecificGemForConsume(from, 10.0, "emerald", "Изумруд Точности", typeof(IronIngot), 4,
-					    out double q))
-					return null;
-				GoldRing ring = new GoldRing();
-				ring.Name = "Кольцо Точности [Ремесленное украшение]";
-				ring.Hue = 1168;
-				ring.Attributes.AttackChance = (int)Math.Max(1, Math.Round(4.0 * q));
-				return ring;
-			});
-			// 2. Браслет Защиты
-			index = AddCraft(typeof(GoldBracelet), "Базовая огранка", "Браслет Защиты (Начальное украшение) [От 10.0]",
-				0.0, 100.0, typeof(IronIngot), "Железные слитки", 4, "Вам не хватает железа.");
-			AddRes(index, typeof(JewelryGem), "Ограненный Алмаз Защиты", 1, "Требуется ограненный Алмаз Защиты!");
-			AddCreateItem(index, (from, craftItem, tool) =>
-			{
-				if (!PrepareSpecificGemForConsume(from, 10.0, "diamond", "Алмаз Защиты", typeof(IronIngot), 4,
-					    out double q))
-					return null;
-				GoldBracelet bracelet = new GoldBracelet();
-				bracelet.Name = "Браслет Защиты [Ремесленное украшение]";
-				bracelet.Hue = 1150;
-				bracelet.Attributes.DefendChance = (int)Math.Max(1, Math.Round(4.0 * q));
-				return bracelet;
-			});
-			// 3. Серьги Выносливости
-			index = AddCraft(typeof(GoldEarrings), "Базовая огранка",
-				"Серьги Выносливости (Начальное украшение) [От 15.0]", 0.0, 100.0, typeof(IronIngot), "Железные слитки",
-				3, "Вам не хватает железа.");
-			AddRes(index, typeof(JewelryGem), "Ограненный Цитрин Выносливости", 1,
-				"Требуется ограненный Цитрин Выносливости!");
-			AddCreateItem(index, (from, craftItem, tool) =>
-			{
-				if (!PrepareSpecificGemForConsume(from, 15.0, "citrine", "Цитрин Выносливости", typeof(IronIngot), 3,
-					    out double q))
-					return null;
-				GoldEarrings earrings = new GoldEarrings();
-				earrings.Name = "Серьги Выносливости [Ремесленное украшение]";
-				earrings.Hue = 1166;
-				earrings.Attributes.RegenStam = (int)Math.Max(1, Math.Round(2.0 * q));
-				earrings.Attributes.Luck = (int)Math.Max(10, Math.Round(25.0 * q));
-				return earrings;
-			});
-			// 4. Амулет Разума
-			index = AddCraft(typeof(GoldNecklace), "Базовая огранка", "Амулет Разума (Начальное украшение) [От 15.0]",
-				0.0, 100.0, typeof(IronIngot), "Железные слитки", 5, "Вам не хватает железа.");
-			AddRes(index, typeof(JewelryGem), "Ограненный Сапфир Разума", 1, "Требуется ограненный Сапфир Разума!");
-			AddCreateItem(index, (from, craftItem, tool) =>
-			{
-				if (!PrepareSpecificGemForConsume(from, 15.0, "sapphire", "Сапфир Разума", typeof(IronIngot), 5,
-					    out double q))
-					return null;
-				GoldNecklace necklace = new GoldNecklace();
-				necklace.Name = "Амулет Разума [Ремесленное украшение]";
-				necklace.Hue = 1144;
-				necklace.Attributes.BonusMana = (int)Math.Max(2, Math.Round(6.0 * q));
-				return necklace;
+				double sec = from.Skills[secondarySkill].Value;
+				double avg = (jew + sec) / 2.0;
+				double baseQuality = avg <= reqSkill ? 0.55 : 0.55 + ((avg - reqSkill) * 0.025);
+				double resMult = CalculateResonanceMultiplier(from, effect, selectedIngot, out bool hasRes,
+					out string metalName);
+				if (hasRes)
+				{
+					from.SendMessage(0x35,
+						$"[Магический резонанс!] Оправа из металла «{metalName}» усилила свойства камня!");
+					from.FixedParticles(0x373A, 10, 15, 5018, EffectLayer.Waist);
+				}
+
+				return new JewelryGem(effect, baseQuality * resMult, 0x1EA7, hue, 1, metalName, hasRes);
 			});
 		}
 
-		private void AddResistCapGem(string effect, string name, string resistName, Type rawGemType, string rawGemName,
-			double minSkill, int recipe, int hue)
+		private void RegisterAllFusionRecipesForTier(string categoryName, int sourceTier, double reqSkill,
+			int ingotCount)
 		{
-			int index = AddCraft(typeof(JewelryGem), "Камни стойкости",
-				$"{name} (резист: {resistName}) [От {minSkill:F1}]",
-				0.0, 100.0, rawGemType, rawGemName, 5, $"Вам не хватает камней для огранки «{name}».");
-			AddRes(index, typeof(GoldIngot), "Золотые слитки для оправы", 10, "Нужно золото для оправы.");
-			AddRecipe(index, recipe);
-			SetData(index, effect);
-			AddCreateItem(index, (from, craftItem, tool) =>
+			var allGems = new (string effect, string name, int hue)[]
 			{
-				if (!CheckRequiredSkill(from, minSkill, rawGemType, 5, typeof(GoldIngot), 10))
+				("sapphire", "Сапфир Разума", 1144), ("emerald", "Изумруд Точности", 1168),
+				("diamond", "Алмаз Защиты", 1150), ("citrine", "Цитрин Выносливости", 1166),
+				("amber", "Янтарь Снабжения", 1170), ("ruby", "Рубин Урона", 1157),
+				("amethyst", "Аметист Экономии", 1162), ("tourmaline", "Турмалин Скорости", 1190),
+				("starsapphire", "Звёздный Сапфир Жизни", 1202),
+				("perfectemerald", "Совершенный Изумруд Регенерации", 1150),
+				("darksapphire", "Тёмный Сапфир Потока", 1240), ("bluediamond", "Голубой Алмаз Времени", 1266),
+				("turquoise", "Бирюза Грома", 1315), ("ecrucitrine", "Экру-Цитрин Знахаря", 1166),
+				("whitepearl", "Белая Жемчужина Стремительности", 1153),
+				("brilliantamber", "Сияющий Янтарь Чародея", 1281),
+				("firerubyslayer", "Огненный Рубин Истребителя", 1359), ("vamp_shard", "Осколок Вампиризма", 1175),
+				("physical_resist", "Жемчужина Физической Стойкости", 1153),
+				("fire_resist", "Огненный Рубин Стойкости", 1175),
+				("cold_resist", "Сапфир Ледяной Стойкости", 1144),
+				("poison_resist", "Изумруд Ядовитой Стойкости", 1168),
+				("energy_resist", "Бирюза Энергетической Стойкости", 1315)
+			};
+			int targetTier = sourceTier + 1;
+			foreach (var g in allGems)
+			{
+				string effect = g.effect;
+				string name = g.name;
+				int hue = g.hue;
+				int idx = AddCraft(typeof(JewelryGem), categoryName,
+					$"Синтез: {name} [Тир {targetTier}] (От {reqSkill:F1})", 0.0, 100.0,
+					typeof(IronIngot), "Слитки оправы (выбираются в меню)", ingotCount,
+					"Не хватает слитков для синтеза.");
+				AddRes(idx, typeof(JewelryGem), $"3 камня «{name}» Тира {sourceTier}", 1,
+					$"Требуются ограненные камни «{name}» Тира {sourceTier}.");
+				AddCreateItem(idx, (from, craftItem, tool) =>
+				{
+					Type selectedIngot = GetSelectedIngotType(from);
+					if (!TryFuseGems(from, reqSkill, effect, name, sourceTier, selectedIngot, ingotCount, tool,
+						    out double fusedQuality))
+						return null;
+					double resMult = CalculateResonanceMultiplier(from, effect, selectedIngot, out bool hasRes,
+						out string metalName);
+					if (hasRes)
+					{
+						from.SendMessage(0x35,
+							$"[Магический резонанс!] Слияние в оправе «{metalName}» многократно усилило камень!");
+						from.FixedParticles(0x373A, 10, 15, 5018, EffectLayer.Waist);
+					}
+
+					return new JewelryGem(effect, fusedQuality * resMult, 0x1EA7, hue, targetTier, metalName, hasRes);
+				});
+			}
+		}
+
+		private void AddJewelryCraft(Type itemType, string title, double reqSkill, string reqEffect, string reqGemName,
+			int ingotCount, int hue, Action<Item, double> applyStats)
+		{
+			int idx = AddCraft(itemType, "Ювелирные изделия", title, 0.0, 100.0, typeof(IronIngot),
+				"Слитки оправы (выбираются в меню)", ingotCount, "Не хватает слитков.");
+			AddRes(idx, typeof(JewelryGem), $"Ограненный камень: {reqGemName} (любого тира)", 1,
+				$"Требуется ограненный камень: {reqGemName}!");
+			AddCreateItem(idx, (from, craftItem, tool) =>
+			{
+				Type selectedIngot = GetSelectedIngotType(from);
+				if (!PrepareSpecificGemForConsume(from, reqSkill, reqEffect, reqGemName, selectedIngot, ingotCount,
+					    tool,
+					    out double q))
 					return null;
-				double jew = GetJewelrySkill(from);
-				double baseQuality = jew <= 50.0 ? 0.5 : 0.5 + ((jew - 50.0) * 0.05);
-				double quality = ApplyMetalBonus(baseQuality, typeof(GoldIngot));
-				return new JewelryGem(effect, quality, 0x1EA7, hue);
+				double resMult = CalculateResonanceMultiplier(from, reqEffect, selectedIngot, out bool hasRes,
+					out string metalName);
+				double skillMult = 1.0 + Math.Max(0.0, (GetJewelrySkill(from) - reqSkill) * 0.004);
+				double finalQ = q * resMult * skillMult;
+				if (Activator.CreateInstance(itemType) is Item created)
+				{
+					created.Hue = hue;
+					applyStats(created, finalQ);
+					if (hasRes)
+					{
+						created.Name += $" [{metalName}: Резонанс]";
+						from.SendMessage(0x35,
+							$"[Магический резонанс!] Металл «{metalName}» усилил свойства украшения!");
+					}
+
+					return created;
+				}
+
+				return null;
 			});
 		}
 
-		private static double ApplyMetalBonus(double baseQuality, Type metalType)
+		private Type GetSelectedIngotType(Mobile from)
 		{
-			if (metalType == typeof(ValoriteIngot))
-				return baseQuality * 1.50;
-			if (metalType == typeof(VeriteIngot))
-				return baseQuality * 1.30;
-			if (metalType == typeof(GoldIngot))
-				return baseQuality * 1.15;
-			return baseQuality;
+			CraftContext context = GetContext(from);
+			if (context != null && context.LastResourceIndex >= 0 && context.LastResourceIndex < CraftSubRes.Count)
+			{
+				CraftSubRes subRes = CraftSubRes.GetAt(context.LastResourceIndex);
+				if (subRes != null && subRes.ItemType != null)
+					return subRes.ItemType;
+			}
+
+			return typeof(IronIngot);
+		}
+
+		private static double CalculateSuccessChance(double currentSkill, double requiredSkill, ITool tool,
+			string gemEffect)
+		{
+			double toolBonus = 0.0;
+			if (tool is JewelryTool jTool && !string.IsNullOrEmpty(gemEffect))
+			{
+				toolBonus = jTool.GetBonusChanceForGem(gemEffect);
+			}
+
+// Базовый шанс 55% на пороге навыка + 2% за каждую единицу навыка сверх порога + бонус Лупы
+			return Math.Min(1.0, Math.Max(0.10, 0.55 + ((currentSkill - requiredSkill) * 0.02) + toolBonus));
+		}
+
+		private static double CalculateResonanceMultiplier(Mobile from, string gemEffect, Type selectedIngot,
+			out bool hasResonance, out string metalName)
+		{
+			hasResonance = false;
+			metalName = "Железо";
+			if (selectedIngot == typeof(ValoriteIngot))
+			{
+				metalName = "Валорит";
+				hasResonance = true;
+				return 1.75;
+			}
+
+			if (selectedIngot == typeof(VeriteIngot))
+			{
+				metalName = "Верит";
+				if (gemEffect == "emerald" || gemEffect == "tourmaline" || gemEffect == "perfectemerald" ||
+				    gemEffect == "whitepearl" || gemEffect == "poison_resist")
+				{
+					hasResonance = true;
+					return 1.55;
+				}
+
+				return 1.15;
+			}
+
+			if (selectedIngot == typeof(AgapiteIngot))
+			{
+				metalName = "Агапит";
+				if (gemEffect == "sapphire" || gemEffect == "amethyst" || gemEffect == "cold_resist")
+				{
+					hasResonance = true;
+					return 1.45;
+				}
+
+				return 1.12;
+			}
+
+			if (selectedIngot == typeof(GoldIngot))
+			{
+				metalName = "Золото";
+				if (gemEffect == "citrine" || gemEffect == "amber" || gemEffect == "ecrucitrine" ||
+				    gemEffect == "brilliantamber")
+				{
+					hasResonance = true;
+					return 1.45;
+				}
+
+				return 1.10;
+			}
+
+			if (selectedIngot == typeof(BronzeIngot))
+			{
+				metalName = "Бронза";
+				if (gemEffect == "ruby" || gemEffect == "firerubyslayer" || gemEffect == "fire_resist")
+				{
+					hasResonance = true;
+					return 1.40;
+				}
+
+				return 1.08;
+			}
+
+			if (selectedIngot == typeof(CopperIngot))
+			{
+				metalName = "Медь";
+				if (gemEffect == "turquoise" || gemEffect == "energy_resist")
+				{
+					hasResonance = true;
+					return 1.40;
+				}
+
+				return 1.06;
+			}
+
+			if (selectedIngot == typeof(ShadowIronIngot))
+			{
+				metalName = "Теневое железо";
+				if (gemEffect == "darksapphire" || gemEffect == "vamp_shard")
+				{
+					hasResonance = true;
+					return 1.40;
+				}
+
+				return 1.05;
+			}
+
+			if (selectedIngot == typeof(DullCopperIngot))
+			{
+				metalName = "Тусклая медь";
+				if (gemEffect == "diamond" || gemEffect == "physical_resist")
+				{
+					hasResonance = true;
+					return 1.35;
+				}
+
+				return 1.04;
+			}
+
+			return 1.0;
 		}
 
 		private static bool CheckRequiredSkill(Mobile from, double requiredSkill, Type res1, int amt1, Type res2 = null,
-			int amt2 = 0)
+			int amt2 = 0, ITool tool = null, string gemEffect = null)
 		{
 			double current = GetJewelrySkill(from);
 			if (current < requiredSkill)
@@ -697,11 +547,11 @@ namespace Server.Engines.Craft
 				return false;
 			}
 
-			double successChance = Math.Min(1.0, 0.50 + ((current - requiredSkill) * 0.02));
+			double successChance = CalculateSuccessChance(current, requiredSkill, tool, gemEffect);
 			if (Utility.RandomDouble() > successChance)
 			{
 				from.SendMessage(0x22,
-					$"Вам не хватило мастерства огранки! Половина материалов потеряна (шанс успеха был {successChance * 100:F0}%).");
+					$"Неудача при огранке! Часть материалов потеряна (шанс успеха был {successChance * 100:F0}%).");
 				if (res1 != null && amt1 > 1 && Activator.CreateInstance(res1, amt1 / 2) is Item item1)
 					from.AddToBackpack(item1);
 				return false;
@@ -710,8 +560,75 @@ namespace Server.Engines.Craft
 			return true;
 		}
 
+		private static bool TryFuseGems(Mobile from, double requiredSkill, string effect, string gemDisplayName,
+			int sourceTier, Type ingotType, int ingotAmount, ITool tool, out double newQuality)
+		{
+			newQuality = 1.0;
+			if (from?.Backpack == null)
+				return false;
+			double currentSkill = GetJewelrySkill(from);
+			if (currentSkill < requiredSkill)
+			{
+				from.SendMessage(0x22,
+					$"Для синтеза [{gemDisplayName} Тир {sourceTier + 1}] требуется навык Ювелирное дело: {requiredSkill:F1} (ваш: {currentSkill:F1}).");
+				ReturnIngotsAndOneGem(from, ingotType, ingotAmount);
+				return false;
+			}
+
+			Item[] allGems = from.Backpack.FindItemsByType(typeof(JewelryGem), true);
+			List<JewelryGem> matchedGems = new List<JewelryGem>();
+			foreach (Item item in allGems)
+			{
+				if (item is JewelryGem jg && jg.GemEffect == effect && jg.Tier == sourceTier)
+				{
+					matchedGems.Add(jg);
+					if (matchedGems.Count == 3)
+						break;
+				}
+			}
+
+			if (matchedGems.Count < 3)
+			{
+				from.SendMessage(0x22,
+					$"Для слияния требуется 3 камня «{gemDisplayName}» Тира {sourceTier} (найдено: {matchedGems.Count}). Ресурсы возвращены.");
+				ReturnIngotsAndOneGem(from, ingotType, ingotAmount);
+				return false;
+			}
+
+// Проверяем шанс успеха синтеза с учетом навыка и бонуса Лупы Ювелира!
+			double successChance = CalculateSuccessChance(currentSkill, requiredSkill, tool, effect);
+			if (Utility.RandomDouble() > successChance)
+			{
+				from.SendMessage(0x22,
+					$"Синтез сорвался! 1 камень и слитки разрушены, 2 камня удалось спасти (шанс успеха был {successChance * 100:F0}%).");
+// Ядро ServUO уже удалило 1 камень и слитки, поэтому 2 оставшихся камня не трогаем — они остаются в рюкзаке!
+				return false;
+			}
+
+// Средняя чистота 3 камней + бонус мастерства Ювелира (до +25% за навык сверх порога) + множитель тира
+			double avgQuality = (matchedGems[0].GemQuality + matchedGems[1].GemQuality + matchedGems[2].GemQuality) /
+			                    3.0;
+			double skillMasteryBonus = 1.0 + Math.Min(0.25, Math.Max(0.0, (currentSkill - requiredSkill) * 0.005));
+			double tierMultiplier = sourceTier == 1 ? 1.50 : (sourceTier == 2 ? 2.15 : 3.00);
+			newQuality = avgQuality * skillMasteryBonus * tierMultiplier;
+			matchedGems[0].Delete();
+			matchedGems[1].Delete();
+			Item firstInPack = from.Backpack.FindItemByType(typeof(JewelryGem), true);
+			if (firstInPack is JewelryGem firstGem && firstGem != matchedGems[2])
+			{
+				matchedGems[2].GemEffect = firstGem.GemEffect;
+				matchedGems[2].GemQuality = firstGem.GemQuality;
+				matchedGems[2].Tier = firstGem.Tier;
+				matchedGems[2].MetalName = firstGem.MetalName;
+				matchedGems[2].HasResonance = firstGem.HasResonance;
+				matchedGems[2].Hue = firstGem.Hue;
+			}
+
+			return true;
+		}
+
 		private static bool PrepareSpecificGemForConsume(Mobile from, double requiredSkill, string requiredEffect,
-			string displayGemName, Type ingotType, int ingotAmount, out double qualityMultiplier)
+			string displayGemName, Type ingotType, int ingotAmount, ITool tool, out double qualityMultiplier)
 		{
 			qualityMultiplier = 1.0;
 			if (from?.Backpack == null)
@@ -722,8 +639,8 @@ namespace Server.Engines.Craft
 			{
 				if (item is JewelryGem gem && gem.GemEffect == requiredEffect)
 				{
-					targetGem = gem;
-					break;
+					if (targetGem == null || gem.GemQuality > targetGem.GemQuality)
+						targetGem = gem;
 				}
 			}
 
@@ -731,8 +648,8 @@ namespace Server.Engines.Craft
 			if (currentSkill < requiredSkill)
 			{
 				from.SendMessage(0x22,
-					$"Для создания этого украшения требуется навык Ювелирное дело: {requiredSkill:F1} (ваш навык: {currentSkill:F1}).");
-				ReturnCraftResources(from, ingotType, ingotAmount, allGems);
+					$"Для создания украшения требуется навык Ювелирное дело: {requiredSkill:F1} (ваш: {currentSkill:F1}).");
+				ReturnIngotsAndOneGem(from, ingotType, ingotAmount);
 				return false;
 			}
 
@@ -740,7 +657,18 @@ namespace Server.Engines.Craft
 			{
 				from.SendMessage(0x22,
 					$"В рюкзаке не найден ограненный камень: [{displayGemName}]! Ресурсы возвращены.");
-				ReturnCraftResources(from, ingotType, ingotAmount, allGems);
+				ReturnIngotsAndOneGem(from, ingotType, ingotAmount);
+				return false;
+			}
+
+// Проверяем шанс создания украшения с учетом навыка и бонуса Лупы
+			double successChance = CalculateSuccessChance(currentSkill, requiredSkill, tool, requiredEffect);
+			if (Utility.RandomDouble() > successChance)
+			{
+				from.SendMessage(0x22,
+					$"Неудача при ковке оправы украшения! Камень удалось сохранить (шанс успеха был {successChance * 100:F0}%).");
+				from.AddToBackpack(new JewelryGem(targetGem.GemEffect, targetGem.GemQuality, targetGem.ItemID,
+					targetGem.Hue, targetGem.Tier, targetGem.MetalName, targetGem.HasResonance));
 				return false;
 			}
 
@@ -750,22 +678,24 @@ namespace Server.Engines.Craft
 			{
 				targetGem.GemEffect = firstToBeDeleted.GemEffect;
 				targetGem.GemQuality = firstToBeDeleted.GemQuality;
+				targetGem.Tier = firstToBeDeleted.Tier;
+				targetGem.MetalName = firstToBeDeleted.MetalName;
+				targetGem.HasResonance = firstToBeDeleted.HasResonance;
 				targetGem.Hue = firstToBeDeleted.Hue;
-				targetGem.Name = firstToBeDeleted.Name;
-				targetGem.InvalidateProperties();
 			}
 
 			return true;
 		}
 
-		private static void ReturnCraftResources(Mobile from, Type ingotType, int ingotAmount, Item[] allGems)
+		private static void ReturnIngotsAndOneGem(Mobile from, Type ingotType, int ingotAmount)
 		{
 			if (ingotType != null && ingotAmount > 0 && Activator.CreateInstance(ingotType, ingotAmount) is Item ingots)
 				from.AddToBackpack(ingots);
-			if (allGems != null && allGems.Length > 0 && allGems[0] is JewelryGem firstGem)
+			Item[] allGems = from.Backpack.FindItemsByType(typeof(JewelryGem), true);
+			if (allGems.Length > 0 && allGems[0] is JewelryGem firstGem)
 			{
 				from.AddToBackpack(new JewelryGem(firstGem.GemEffect, firstGem.GemQuality, firstGem.ItemID,
-					firstGem.Hue));
+					firstGem.Hue, firstGem.Tier, firstGem.MetalName, firstGem.HasResonance));
 			}
 		}
 	}
