@@ -165,7 +165,7 @@
         <ObjectiveType>HuntPoints</ObjectiveType>
         <Amount>50000</Amount>
         <SetRank>10</SetRank>
-        <RewardGold>50000</RewardGold>
+        <RewardGold>5000</RewardGold>
     </Quest>
 
     <!-- Переход с 10-го на 9-й ранг -->
@@ -177,7 +177,7 @@
         <ObjectiveType>HuntPoints</ObjectiveType>
         <Amount>80000</Amount>
         <SetRank>9</SetRank>
-        <RewardGold>100000</RewardGold>
+        <RewardGold>10000</RewardGold>
     </Quest>
 
     <!-- Переход с 9-го на 8-й ранг -->
@@ -189,7 +189,7 @@
         <ObjectiveType>HuntPoints</ObjectiveType>
         <Amount>120000</Amount>
         <SetRank>8</SetRank>
-        <RewardGold>150000</RewardGold>
+        <RewardGold>15000</RewardGold>
     </Quest>
 
     <!-- Переход с 8-го на 7-й ранг -->
@@ -201,7 +201,7 @@
         <ObjectiveType>HuntPoints</ObjectiveType>
         <Amount>180000</Amount>
         <SetRank>7</SetRank>
-        <RewardGold>200000</RewardGold>
+        <RewardGold>20000</RewardGold>
     </Quest>
 
     <!-- Переход с 7-го на 6-й ранг (БОНУС: автоматическое снятие статуса Young) -->
@@ -214,7 +214,7 @@
         <Amount>250000</Amount>
         <SetRank>6</SetRank>
         <RemoveYoung>true</RemoveYoung>
-        <RewardGold>300000</RewardGold>
+        <RewardGold>30000</RewardGold>
     </Quest>
 
     <!-- Переход с 6-го на 5-й ранг -->
@@ -226,7 +226,7 @@
         <ObjectiveType>HuntPoints</ObjectiveType>
         <Amount>350000</Amount>
         <SetRank>5</SetRank>
-        <RewardGold>500000</RewardGold>
+        <RewardGold>50000</RewardGold>
     </Quest>
 
     <!-- Переход с 5-го на 4-й ранг -->
@@ -238,7 +238,7 @@
         <ObjectiveType>HuntPoints</ObjectiveType>
         <Amount>480000</Amount>
         <SetRank>4</SetRank>
-        <RewardGold>750000</RewardGold>
+        <RewardGold>75000</RewardGold>
     </Quest>
 
     <!-- Переход с 4-го на 3-й ранг -->
@@ -259,7 +259,7 @@
         <Objective type="HuntPoints" amount="620000" />
 
         <SetRank>3</SetRank>
-        <RewardGold>1000000</RewardGold>
+        <RewardGold>100000</RewardGold>
     </Quest>
 
     <!-- Переход с 3-го на 2-й ранг -->
@@ -279,7 +279,7 @@
         <Objective type="HuntPoints" amount="800000" />
 
         <SetRank>2</SetRank>
-        <RewardGold>1500000</RewardGold>
+        <RewardGold>150000</RewardGold>
     </Quest>
 
     <!-- Переход со 2-го на 1-й ранг (Высший) -->
@@ -288,12 +288,17 @@
         <Description>Финальное испытание. Только легенды достойны 1-го ранга. Сокруши величайших чудовищ этого мира и впиши свое имя в историю гильдии.</Description>
         <ExactRank>2</ExactRank>
         <RequireNpcGuild>Any</RequireNpcGuild>
-        <GuildType>Any</GuildType>
-        <RequireHarrowerKill>true</RequireHarrowerKill>
+        <GuildType>Warrior</GuildType>
+        <Objective
+                type="Slay"
+                target="StygianDragon"
+                name="Stygian Dragon"
+                amount="1"
+        />
         <ObjectiveType>HuntPoints</ObjectiveType>
-        <Amount>1000000</Amount>
+        <Amount>100000</Amount>
         <SetRank>1</SetRank>
-        <RewardGold>2500000</RewardGold>
+        <RewardGold>250000</RewardGold>
     </Quest>
 
 </GuildQuests>
